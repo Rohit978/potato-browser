@@ -1,0 +1,55 @@
+{
+    "name": "potato-browser",
+    "version": "1.0.0",
+    "author": "Rohit",
+    "description": "A modern, privacy-focused browser built with Electron.",
+    "main": "main.js",
+    "scripts": {
+        "start": "electron .",
+        "dist": "electron-builder"
+    },
+    "build": {
+        "appId": "com.potato.browser",
+        "productName": "POTATO Browser",
+        "directories": {
+            "output": "build_out"
+        },
+        "win": {
+            "target": [
+                "nsis",
+                "portable"
+            ],
+            "icon": "assets/icon.png"
+        },
+        "appx": {
+            "applicationId": "PotatoBrowser",
+            "identityName": "PotatoBrowser",
+            "publisher": "CN=PotatoBrowser",
+            "publisherDisplayName": "Potato Browser Team"
+        },
+        "files": [
+            "**/*",
+            "!dist/**/*",
+            "!dist.zip",
+            "!potato_browser.zip",
+            "!mobile/**/*",
+            "!potato_browser/**/*",
+            "!node_modules/*/.cache"
+        ]
+    },
+    "dependencies": {
+        "@andresaya/edge-tts": "^1.8.0",
+        "@cliqz/adblocker-electron": "^1.34.0",
+        "@distube/ytdl-core": "^4.16.12",
+        "cross-fetch": "^4.0.0",
+        "electron-context-menu": "^3.6.1",
+        "jspdf": "^4.0.0",
+        "lucide": "^0.562.0",
+        "pdfjs-dist": "^5.4.530",
+        "tesseract.js": "^7.0.0"
+    },
+    "devDependencies": {
+        "electron": "^31.0.1",
+        "electron-builder": "^25.1.8"
+    }
+}
