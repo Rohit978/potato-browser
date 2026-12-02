@@ -11,7 +11,6 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.*
-import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
@@ -34,9 +33,7 @@ object BrowserSheets {
 
     private fun createSheet(ctx: Context): Pair<BottomSheetDialog, LinearLayout> {
         val dlg = BottomSheetDialog(ctx, R.style.Theme_PotatoBottomSheet)
-        val scroll = ScrollView(ctx).apply {
-            isFillViewport = true
-        }
+        val scroll = ScrollView(ctx).apply { isFillViewport = true }
         val root = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(18.dp(ctx), 10.dp(ctx), 18.dp(ctx), 24.dp(ctx))
@@ -68,13 +65,14 @@ object BrowserSheets {
             addView(TextView(ctx).apply {
                 text = title
                 textSize = 19f
-                setTypeface(null, Typeface.BOLD)
+                typeface = Typeface.SERIF
+                setTypeface(typeface, Typeface.BOLD)
                 setTextColor(c(ctx, R.color.washi_ink))
             })
             if (!subtitle.isNullOrBlank()) {
                 addView(TextView(ctx).apply {
                     text = subtitle
-                    textSize = 12.5f
+                    textSize = 12f
                     setTextColor(c(ctx, R.color.washi_muted))
                     setPadding(0, 2.dp(ctx), 0, 0)
                 })
@@ -99,7 +97,7 @@ object BrowserSheets {
         return LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            background = roundedBg(c(ctx, R.color.washi_surface_alt), 16, ctx = ctx)
+            background = roundedBg(c(ctx, R.color.washi_surface_alt), 16, c(ctx, R.color.washi_border), 1, ctx)
             setPadding(8.dp(ctx), 12.dp(ctx), 8.dp(ctx), 12.dp(ctx))
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                 marginEnd = 8.dp(ctx)
@@ -118,18 +116,29 @@ object BrowserSheets {
         }
     }
 
-    private fun switchRow(ctx: Context, label: String, sub: String, checked: Boolean, onChange: (Boolean) -> Unit): LinearLayout {
+    /** Custom Washi Paper toggle pill replacing standard Android OS SwitchCompat. */
+    private fun washiSwitchRow(
+        ctx: Context,
+        label: String,
+        sub: String,
+        initial: Boolean,
+        activeColor: Int = c(ctx, R.color.washi_accent),
+        onChange: (Boolean) -> Unit
+    ): LinearLayout {
+        var state = initial
         return LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = roundedBg(c(ctx, R.color.washi_surface_alt), 16, ctx = ctx)
-            setPadding(14.dp(ctx), 11.dp(ctx), 12.dp(ctx), 11.dp(ctx))
+            background = roundedBg(c(ctx, R.color.washi_surface_alt), 16, c(ctx, R.color.washi_border), 1, ctx)
+            setPadding(14.dp(ctx), 12.dp(ctx), 14.dp(ctx), 12.dp(ctx))
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 topMargin = 8.dp(ctx)
             }
-            val textCol = LinearLayout(ctx).apply {
+            addView(LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginEnd = 10.dp(ctx)
+                }
                 addView(TextView(ctx).apply {
                     text = label
                     textSize = 14f
@@ -141,124 +150,39 @@ object BrowserSheets {
                     textSize = 11.5f
                     setTextColor(c(ctx, R.color.washi_muted))
                 })
-            }
-            val sw = SwitchCompat(ctx).apply {
-                isChecked = checked
-                setOnCheckedChangeListener { _, isChecked -> onChange(isChecked) }
-            }
-            addView(textCol)
-            addView(sw)
-            setOnClickListener { sw.toggle() }
-        }
-    }
+            })
 
-    fun showTabsSheet(
-        ctx: Context,
-        tabs: List<BrowserTab>,
-        activeIndex: Int,
-        onSwitch: (Int) -> Unit,
-        onClose: (Int) -> Unit,
-        onNewTab: (Boolean) -> Unit
-    ) {
-        val (dlg, root) = createSheet(ctx)
-        root.addView(headerRow(ctx, "Open Tabs (${tabs.size})", "Tap a card to switch · ✕ closes tab"))
-
-        tabs.forEachIndexed { idx, tab ->
-            val isActive = idx == activeIndex
-            val cardFill = if (tab.isIncognito) c(ctx, R.color.private_surface) else c(ctx, R.color.washi_surface_alt)
-            val strokeCol = when {
-                isActive && tab.isIncognito -> c(ctx, R.color.private_accent)
-                isActive -> c(ctx, R.color.washi_accent)
-                else -> c(ctx, R.color.washi_border)
+            val track = FrameLayout(ctx).apply {
+                layoutParams = LinearLayout.LayoutParams(46.dp(ctx), 26.dp(ctx))
+                setPadding(3.dp(ctx), 3.dp(ctx), 3.dp(ctx), 3.dp(ctx))
             }
-            val card = LinearLayout(ctx).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                background = roundedBg(cardFill, 16, strokeCol, if (isActive) 2 else 1, ctx)
-                setPadding(14.dp(ctx), 12.dp(ctx), 10.dp(ctx), 12.dp(ctx))
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                    bottomMargin = 8.dp(ctx)
+            val thumb = View(ctx).apply {
+                background = roundedBg(Color.WHITE, 10, ctx = ctx)
+            }
+            track.addView(thumb)
+
+            fun syncVisual() {
+                track.background = roundedBg(
+                    if (state) activeColor else c(ctx, R.color.washi_bg),
+                    13,
+                    if (state) 0 else c(ctx, R.color.washi_border),
+                    if (state) 0 else 1,
+                    ctx
+                )
+                thumb.layoutParams = FrameLayout.LayoutParams(20.dp(ctx), 20.dp(ctx)).apply {
+                    gravity = if (state) Gravity.END or Gravity.CENTER_VERTICAL else Gravity.START or Gravity.CENTER_VERTICAL
                 }
-                setOnClickListener {
-                    dlg.dismiss()
-                    onSwitch(idx)
-                }
+                thumb.background = roundedBg(if (state) Color.WHITE else c(ctx, R.color.washi_muted), 10, ctx = ctx)
             }
+            syncVisual()
+            addView(track)
 
-            val badge = TextView(ctx).apply {
-                text = if (tab.isIncognito) "🕵" else "${idx + 1}"
-                textSize = 13f
-                setTypeface(null, Typeface.BOLD)
-                gravity = Gravity.CENTER
-                val badgeBg = if (tab.isIncognito) c(ctx, R.color.private_accent) else c(ctx, R.color.washi_accent_soft)
-                val badgeInk = if (tab.isIncognito) Color.WHITE else c(ctx, R.color.washi_accent)
-                background = roundedBg(badgeBg, 10, ctx = ctx)
-                setTextColor(badgeInk)
-                layoutParams = LinearLayout.LayoutParams(32.dp(ctx), 32.dp(ctx)).apply {
-                    marginEnd = 12.dp(ctx)
-                }
-            }
-
-            val info = LinearLayout(ctx).apply {
-                orientation = LinearLayout.VERTICAL
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                val titleCol = if (tab.isIncognito) c(ctx, R.color.private_ink) else c(ctx, R.color.washi_ink)
-                val mutedCol = if (tab.isIncognito) c(ctx, R.color.private_muted) else c(ctx, R.color.washi_muted)
-                addView(TextView(ctx).apply {
-                    text = tab.title.ifBlank { "New Tab" }
-                    textSize = 14.5f
-                    setTypeface(null, Typeface.BOLD)
-                    maxLines = 1
-                    ellipsize = TextUtils.TruncateAt.END
-                    setTextColor(titleCol)
-                })
-                addView(TextView(ctx).apply {
-                    text = if (tab.url == "about:newtab") "Home" else tab.url.removePrefix("https://").removePrefix("http://")
-                    textSize = 11.5f
-                    maxLines = 1
-                    ellipsize = TextUtils.TruncateAt.END
-                    setTextColor(mutedCol)
-                })
-            }
-
-            val closeBtn = TextView(ctx).apply {
-                text = "✕"
-                textSize = 15f
-                gravity = Gravity.CENTER
-                setTextColor(if (tab.isIncognito) c(ctx, R.color.private_muted) else c(ctx, R.color.washi_muted))
-                layoutParams = LinearLayout.LayoutParams(34.dp(ctx), 34.dp(ctx))
-                setOnClickListener {
-                    dlg.dismiss()
-                    onClose(idx)
-                }
-            }
-
-            card.addView(badge)
-            card.addView(info)
-            card.addView(closeBtn)
-            root.addView(card)
-        }
-
-        val btnRow = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = 6.dp(ctx)
+            setOnClickListener {
+                state = !state
+                syncVisual()
+                onChange(state)
             }
         }
-        val bNew = pillButton(ctx, "+ New Tab", c(ctx, R.color.washi_accent), Color.WHITE) {
-            dlg.dismiss(); onNewTab(false)
-        }.apply {
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = 8.dp(ctx) }
-        }
-        val bPriv = pillButton(ctx, "🕵 Private Tab", c(ctx, R.color.private_surface), c(ctx, R.color.private_ink)) {
-            dlg.dismiss(); onNewTab(true)
-        }.apply {
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        }
-        btnRow.addView(bNew)
-        btnRow.addView(bPriv)
-        root.addView(btnRow)
-        dlg.show()
     }
 
     fun showShieldsSheet(
@@ -287,19 +211,20 @@ object BrowserSheets {
             }
             addView(TextView(ctx).apply {
                 text = if (shieldsUp) "🛡" else "⚠"
-                textSize = 26f
+                textSize = 24f
                 setPadding(0, 0, 12.dp(ctx), 0)
             })
             addView(LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
                 addView(TextView(ctx).apply {
-                    text = if (shieldsUp) "Potato Shields are UP" else "Shields Paused"
+                    text = if (shieldsUp) "Potato Shields Active" else "Shields Paused"
                     textSize = 17f
-                    setTypeface(null, Typeface.BOLD)
+                    typeface = Typeface.SERIF
+                    setTypeface(typeface, Typeface.BOLD)
                     setTextColor(if (shieldsUp) c(ctx, R.color.washi_shield) else c(ctx, R.color.washi_accent))
                 })
                 addView(TextView(ctx).apply {
-                    text = "Inspecting: $domain"
+                    text = if (tab.url.startsWith("https://")) "Encrypted HTTPS · $domain" else "Site: $domain"
                     textSize = 12f
                     setTextColor(c(ctx, R.color.washi_muted))
                 })
@@ -314,26 +239,25 @@ object BrowserSheets {
             }
             addView(statCard(ctx, "${tab.pageBlockedCount}", "This Page", c(ctx, R.color.washi_shield)))
             addView(statCard(ctx, "$sessionBlocked", "Session", c(ctx, R.color.washi_accent)))
-            val last = statCard(ctx, "${storage.totalBlocked}", "All-Time", c(ctx, R.color.washi_ink)).apply {
+            addView(statCard(ctx, "${storage.totalBlocked}", "All-Time", c(ctx, R.color.washi_ink)).apply {
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-            }
-            addView(last)
+            })
         }
         root.addView(stats)
 
         if (domain != "internal") {
-            root.addView(switchRow(ctx, "Shields on $domain", "Block ads, trackers & popunders on this site", !allowlisted) {
+            root.addView(washiSwitchRow(ctx, "Shields on $domain", "Block ads, trackers & popunders here", !allowlisted, c(ctx, R.color.washi_shield)) {
                 storage.toggleAllowlist(domain)
                 dlg.dismiss()
                 onReload()
             })
         }
-        root.addView(switchRow(ctx, "Global Ad & YouTube Blocker", "Network + cosmetic + midroll skipper", storage.shieldsEnabled) { enabled ->
+        root.addView(washiSwitchRow(ctx, "Global Ad & YouTube Blocker", "Network filter, cosmetic CSS & skipper", storage.shieldsEnabled, c(ctx, R.color.washi_shield)) { enabled ->
             storage.shieldsEnabled = enabled
             dlg.dismiss()
             onReload()
         })
-        root.addView(switchRow(ctx, "HTTPS-Only Mode", "Upgrade insecure http:// links automatically", storage.httpsOnly) { enabled ->
+        root.addView(washiSwitchRow(ctx, "HTTPS-Only Mode", "Upgrade insecure http:// links automatically", storage.httpsOnly) { enabled ->
             storage.httpsOnly = enabled
         })
 
@@ -347,7 +271,7 @@ object BrowserSheets {
             })
             tab.perSiteBlocks.entries.sortedByDescending { it.value }.take(6).forEach { (host, count) ->
                 root.addView(TextView(ctx).apply {
-                    text = "• $host ($count blocked)"
+                    text = "• $host ($count)"
                     textSize = 12.5f
                     setTextColor(c(ctx, R.color.washi_ink))
                     setPadding(6.dp(ctx), 3.dp(ctx), 6.dp(ctx), 3.dp(ctx))
@@ -362,45 +286,67 @@ object BrowserSheets {
         storage: BrowserStorage,
         tab: BrowserTab,
         aiExecutor: ExecutorService,
-        initialPrompt: String = ""
+        onNotice: (String) -> Unit
     ) {
         val (dlg, root) = createSheet(ctx)
 
         val topRow = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(2.dp(ctx), 0, 2.dp(ctx), 10.dp(ctx))
+            setPadding(2.dp(ctx), 0, 2.dp(ctx), 8.dp(ctx))
             addView(TextView(ctx).apply {
-                text = "✦ TESS AI Copilot"
+                text = "✦ TESS AI"
                 textSize = 19f
-                setTypeface(null, Typeface.BOLD)
+                typeface = Typeface.SERIF
+                setTypeface(typeface, Typeface.BOLD)
                 setTextColor(c(ctx, R.color.washi_ink))
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             })
         }
 
+        val modelPickerPanel = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+            background = roundedBg(c(ctx, R.color.washi_bg), 14, c(ctx, R.color.washi_border), 1, ctx)
+            setPadding(10.dp(ctx), 8.dp(ctx), 10.dp(ctx), 8.dp(ctx))
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                bottomMargin = 8.dp(ctx)
+            }
+        }
+
         val modelChip = TextView(ctx).apply {
-            text = storage.selectedGroqModel.substringAfterLast("/")
+            text = "${storage.selectedGroqModel.substringAfterLast("/")} ▾"
             textSize = 11.5f
             setTypeface(null, Typeface.BOLD)
             setTextColor(c(ctx, R.color.washi_accent))
             background = roundedBg(c(ctx, R.color.washi_accent_soft), 14, ctx = ctx)
             setPadding(10.dp(ctx), 6.dp(ctx), 10.dp(ctx), 6.dp(ctx))
-        }
-        modelChip.setOnClickListener {
-            val presets = arrayOf("openai/gpt-oss-120b", "llama-3.3-70b-versatile", "qwen/qwen3-32b", "llama-3.1-8b-instant")
-            android.app.AlertDialog.Builder(ctx)
-                .setTitle("Select Groq Model")
-                .setItems(presets) { _, i ->
-                    storage.selectedGroqModel = presets[i]
-                    modelChip.text = presets[i].substringAfterLast("/")
-                }
-                .show()
+            setOnClickListener {
+                modelPickerPanel.visibility = if (modelPickerPanel.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+            }
         }
         topRow.addView(modelChip)
         root.addView(topRow)
 
+        val presets = listOf("openai/gpt-oss-120b", "llama-3.3-70b-versatile", "qwen/qwen3-32b", "llama-3.1-8b-instant")
+        presets.forEach { modelId ->
+            modelPickerPanel.addView(TextView(ctx).apply {
+                text = modelId
+                textSize = 12.5f
+                setTypeface(null, if (storage.selectedGroqModel == modelId) Typeface.BOLD else Typeface.NORMAL)
+                setTextColor(if (storage.selectedGroqModel == modelId) c(ctx, R.color.washi_accent) else c(ctx, R.color.washi_ink))
+                setPadding(6.dp(ctx), 7.dp(ctx), 6.dp(ctx), 7.dp(ctx))
+                setOnClickListener {
+                    storage.selectedGroqModel = modelId
+                    modelChip.text = "${modelId.substringAfterLast("/")} ▾"
+                    modelPickerPanel.visibility = View.GONE
+                }
+            })
+        }
+        root.addView(modelPickerPanel)
+
         val chatScroll = ScrollView(ctx).apply {
+            isNestedScrollingEnabled = true
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 240.dp(ctx)).apply {
                 bottomMargin = 10.dp(ctx)
             }
@@ -435,8 +381,8 @@ object BrowserSheets {
 
         val keyCount = storage.getGroqKeys().size
         appendBubble(
-            if (keyCount == 0) "No Groq keys saved yet. Open Menu -> Settings to paste your gsk_ key(s)!"
-            else "Ready with $keyCount rotated Groq key(s). Ask anything or tap a quick action below.",
+            if (keyCount == 0) "No Groq keys saved yet. Open Menu -> Settings to paste your gsk_ key(s)."
+            else "Ready with $keyCount Groq key(s). Ask about this page or tap Summarize below.",
             isUser = false
         )
 
@@ -482,7 +428,7 @@ object BrowserSheets {
                     val last = (chatCol.getChildAt(chatCol.childCount - 1) as? TextView)?.text?.toString().orEmpty()
                     val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                     cm.setPrimaryClip(ClipData.newPlainText("TESS", last))
-                    Toast.makeText(ctx, "Copied reply", Toast.LENGTH_SHORT).show()
+                    onNotice("Copied reply")
                 } else {
                     sendQuestion(prompt)
                 }
@@ -501,11 +447,11 @@ object BrowserSheets {
         val composer = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = roundedBg(c(ctx, R.color.washi_surface_alt), 20, ctx = ctx)
+            background = roundedBg(c(ctx, R.color.washi_surface_alt), 20, c(ctx, R.color.washi_border), 1, ctx)
             setPadding(14.dp(ctx), 6.dp(ctx), 6.dp(ctx), 6.dp(ctx))
         }
         val input = EditText(ctx).apply {
-            hint = "Ask TESS about this page..."
+            hint = "Ask about this page..."
             background = null
             textSize = 14f
             setTextColor(c(ctx, R.color.washi_ink))
@@ -522,86 +468,160 @@ object BrowserSheets {
         composer.addView(input)
         composer.addView(sendBtn)
         root.addView(composer)
-
         dlg.show()
-        if (initialPrompt.isNotBlank()) {
-            sendQuestion(initialPrompt)
-        }
     }
 
+    /** Mobile Chrome + Edge inspired Washi Paper Menu Sheet. */
     fun showMenuSheet(
         ctx: Context,
         storage: BrowserStorage,
         tab: BrowserTab,
+        hasRecentlyClosed: Boolean,
+        onZoomChange: (Int) -> Unit,
         actions: Map<String, () -> Unit>
     ) {
         val (dlg, root) = createSheet(ctx)
         val isBookmarked = storage.getBookmarks().any { it.url == tab.url }
-        root.addView(headerRow(ctx, "POTATO Browser", tab.title.take(48)))
 
-        val tiles = listOf(
+        // Chrome/Edge Top Horizontal Icon Action Bar
+        val topStrip = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                bottomMargin = 12.dp(ctx)
+            }
+        }
+        val quickItems = listOf(
+            Triple("▶", "Forward", "forward"),
+            Triple(if (isBookmarked) "★" else "☆", "Bookmark", "bookmark"),
             Triple("↻", "Reload", "reload"),
-            Triple(if (isBookmarked) "★" else "☆", if (isBookmarked) "Saved" else "Bookmark", "bookmark"),
-            Triple("📖", "Reader", "reader"),
-            Triple("🔍", "Find", "find"),
-            Triple("🖥", if (storage.desktopMode) "Mobile UA" else "Desktop UA", "desktop"),
-            Triple("🕵", "Private Tab", "private"),
-            Triple("⭐", "Library", "library"),
+            Triple("🖥", if (storage.desktopMode) "Mobile" else "Desktop", "desktop"),
             Triple("🔗", "Share", "share")
         )
-
-        for (rowIdx in 0..1) {
-            val row = LinearLayout(ctx).apply {
-                orientation = LinearLayout.HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                    bottomMargin = 8.dp(ctx)
+        quickItems.forEachIndexed { idx, (ico, lbl, key) ->
+            val enabled = if (key == "forward") tab.webView.canGoForward() else true
+            val cell = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                alpha = if (enabled) 1f else 0.35f
+                isEnabled = enabled
+                background = roundedBg(c(ctx, R.color.washi_surface_alt), 14, c(ctx, R.color.washi_border), 1, ctx)
+                setPadding(4.dp(ctx), 10.dp(ctx), 4.dp(ctx), 8.dp(ctx))
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    if (idx < quickItems.lastIndex) marginEnd = 6.dp(ctx)
+                }
+                addView(TextView(ctx).apply { text = ico; textSize = 16f })
+                addView(TextView(ctx).apply {
+                    text = lbl
+                    textSize = 10.5f
+                    setTypeface(null, Typeface.BOLD)
+                    maxLines = 1
+                    setTextColor(c(ctx, R.color.washi_ink))
+                    setPadding(0, 3.dp(ctx), 0, 0)
+                })
+                setOnClickListener {
+                    dlg.dismiss()
+                    actions[key]?.invoke()
                 }
             }
-            for (colIdx in 0..3) {
-                val (ico, lbl, key) = tiles[rowIdx * 4 + colIdx]
-                val tile = LinearLayout(ctx).apply {
-                    orientation = LinearLayout.VERTICAL
-                    gravity = Gravity.CENTER
-                    background = roundedBg(c(ctx, R.color.washi_surface_alt), 16, ctx = ctx)
-                    setPadding(6.dp(ctx), 12.dp(ctx), 6.dp(ctx), 10.dp(ctx))
-                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                        if (colIdx < 3) marginEnd = 8.dp(ctx)
-                    }
-                    addView(TextView(ctx).apply {
-                        text = ico
-                        textSize = 18f
-                    })
-                    addView(TextView(ctx).apply {
-                        text = lbl
-                        textSize = 11.5f
-                        setTypeface(null, Typeface.BOLD)
-                        maxLines = 1
-                        setTextColor(c(ctx, R.color.washi_ink))
-                        setPadding(0, 4.dp(ctx), 0, 0)
-                    })
-                    setOnClickListener {
-                        dlg.dismiss()
-                        actions[key]?.invoke()
-                    }
+            topStrip.addView(cell)
+        }
+        root.addView(topStrip)
+
+        // Chrome-style Text Zoom Stepper Row
+        val zoomRow = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = roundedBg(c(ctx, R.color.washi_surface_alt), 14, c(ctx, R.color.washi_border), 1, ctx)
+            setPadding(14.dp(ctx), 8.dp(ctx), 10.dp(ctx), 8.dp(ctx))
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                bottomMargin = 10.dp(ctx)
+            }
+            addView(TextView(ctx).apply {
+                text = "Aa  Page Text Size"
+                textSize = 13.5f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(c(ctx, R.color.washi_ink))
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            })
+        }
+        val zoomPct = TextView(ctx).apply {
+            text = "${storage.textZoom}%"
+            textSize = 13f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(c(ctx, R.color.washi_accent))
+            setPadding(10.dp(ctx), 0, 10.dp(ctx), 0)
+        }
+        fun zoomBtn(lbl: String, delta: Int) = TextView(ctx).apply {
+            text = lbl
+            textSize = 15f
+            setTypeface(null, Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setTextColor(c(ctx, R.color.washi_ink))
+            background = roundedBg(c(ctx, R.color.washi_surface), 10, c(ctx, R.color.washi_border), 1, ctx)
+            layoutParams = LinearLayout.LayoutParams(34.dp(ctx), 30.dp(ctx))
+            setOnClickListener {
+                val next = (storage.textZoom + delta).coerceIn(75, 160)
+                storage.textZoom = next
+                zoomPct.text = "$next%"
+                onZoomChange(next)
+            }
+        }
+        zoomRow.addView(zoomBtn("−", -10))
+        zoomRow.addView(zoomPct)
+        zoomRow.addView(zoomBtn("+", 10))
+        root.addView(zoomRow)
+
+        // Chrome/Edge Clean Vertical List Rows
+        val menuRows = mutableListOf(
+            Triple("＋", "New Tab", "newtab"),
+            Triple("🕵", "New Private Tab", "private")
+        )
+        if (hasRecentlyClosed) {
+            menuRows.add(Triple("↺", "Reopen Closed Tab", "reopen"))
+        }
+        menuRows.addAll(listOf(
+            Triple("📖", "Reader Mode", "reader"),
+            Triple("🔍", "Find in Page", "find"),
+            Triple("⭐", "Bookmarks & History", "library"),
+            Triple("🎨", "Setup & Personalize", "setup"),
+            Triple("⚙", "Settings & Groq Keys", "settings")
+        ))
+
+        menuRows.forEach { (ico, title, key) ->
+            val row = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                background = roundedBg(c(ctx, R.color.washi_surface_alt), 14, ctx = ctx)
+                setPadding(14.dp(ctx), 11.dp(ctx), 14.dp(ctx), 11.dp(ctx))
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    bottomMargin = 6.dp(ctx)
                 }
-                row.addView(tile)
+                addView(TextView(ctx).apply {
+                    text = ico
+                    textSize = 15f
+                    gravity = Gravity.CENTER
+                    layoutParams = LinearLayout.LayoutParams(24.dp(ctx), ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                        marginEnd = 12.dp(ctx)
+                    }
+                })
+                addView(TextView(ctx).apply {
+                    text = title
+                    textSize = 14f
+                    setTypeface(null, Typeface.BOLD)
+                    setTextColor(c(ctx, R.color.washi_ink))
+                })
+                setOnClickListener {
+                    dlg.dismiss()
+                    actions[key]?.invoke()
+                }
             }
             root.addView(row)
         }
 
-        val settingsBar = pillButton(ctx, "⚙ Settings, Search Engine & Multi-Groq Keys", c(ctx, R.color.washi_accent_soft), c(ctx, R.color.washi_accent)) {
-            dlg.dismiss()
-            actions["settings"]?.invoke()
-        }.apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = 4.dp(ctx)
-            }
-        }
-        root.addView(settingsBar)
         dlg.show()
     }
 
-    fun showLibrarySheet(ctx: Context, storage: BrowserStorage, onOpenUrl: (String) -> Unit) {
+    fun showLibrarySheet(ctx: Context, storage: BrowserStorage, onNotice: (String) -> Unit, onOpenUrl: (String) -> Unit) {
         val (dlg, root) = createSheet(ctx)
         root.addView(headerRow(ctx, "Library", "Bookmarks, History & Cached Searches"))
 
@@ -672,7 +692,7 @@ object BrowserSheets {
 
         root.addView(pillButton(ctx, "Clear History & Search Cache", c(ctx, R.color.washi_accent_soft), c(ctx, R.color.washi_accent)) {
             storage.clearHistory()
-            Toast.makeText(ctx, "History & Search Cache cleared", Toast.LENGTH_SHORT).show()
+            onNotice("History & Search Cache cleared")
             renderList()
         }.apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
@@ -731,9 +751,9 @@ object BrowserSheets {
         }
     }
 
-    fun showSettingsSheet(ctx: Context, storage: BrowserStorage, onChanged: () -> Unit) {
+    fun showSettingsSheet(ctx: Context, storage: BrowserStorage, onNotice: (String) -> Unit, onChanged: () -> Unit) {
         val (dlg, root) = createSheet(ctx)
-        root.addView(headerRow(ctx, "POTATO Mobile Settings", "Search engine, privacy & Groq key vault"))
+        root.addView(headerRow(ctx, "Settings", "Search engine, privacy & Groq key vault"))
 
         root.addView(TextView(ctx).apply {
             text = "DEFAULT SEARCH ENGINE"
@@ -774,10 +794,10 @@ object BrowserSheets {
         styleEng()
         root.addView(engRow)
 
-        root.addView(switchRow(ctx, "HTTPS-Only Mode", "Upgrade insecure connections automatically", storage.httpsOnly) {
+        root.addView(washiSwitchRow(ctx, "HTTPS-Only Mode", "Upgrade insecure connections automatically", storage.httpsOnly) {
             storage.httpsOnly = it; onChanged()
         })
-        root.addView(switchRow(ctx, "Desktop Site Mode", "Request desktop layout globally", storage.desktopMode) {
+        root.addView(washiSwitchRow(ctx, "Desktop Site Mode", "Request desktop layout globally", storage.desktopMode) {
             storage.desktopMode = it; onChanged()
         })
 
@@ -793,14 +813,14 @@ object BrowserSheets {
             setText(storage.selectedGroqModel)
             hint = "Groq Model ID"
             textSize = 13.5f
-            background = roundedBg(c(ctx, R.color.washi_surface_alt), 14, ctx = ctx)
+            background = roundedBg(c(ctx, R.color.washi_surface_alt), 14, c(ctx, R.color.washi_border), 1, ctx)
             setTextColor(c(ctx, R.color.washi_ink))
             setPadding(14.dp(ctx), 11.dp(ctx), 14.dp(ctx), 11.dp(ctx))
         }
         val keyInput = EditText(ctx).apply {
             hint = "Paste gsk_... key(s) comma-separated"
             textSize = 13.5f
-            background = roundedBg(c(ctx, R.color.washi_surface_alt), 14, ctx = ctx)
+            background = roundedBg(c(ctx, R.color.washi_surface_alt), 14, c(ctx, R.color.washi_border), 1, ctx)
             setTextColor(c(ctx, R.color.washi_ink))
             setHintTextColor(c(ctx, R.color.washi_muted))
             setPadding(14.dp(ctx), 11.dp(ctx), 14.dp(ctx), 11.dp(ctx))
@@ -829,12 +849,12 @@ object BrowserSheets {
         root.addView(keyInput)
         root.addView(keysBox)
 
-        root.addView(pillButton(ctx, "Save Groq Settings", c(ctx, R.color.washi_accent), Color.WHITE) {
+        root.addView(pillButton(ctx, "Save Settings", c(ctx, R.color.washi_accent), Color.WHITE) {
             val rawKeys = keyInput.text.toString().trim()
             if (rawKeys.isNotEmpty()) storage.addGroqKeys(rawKeys)
             val m = modelInput.text.toString().trim()
             if (m.isNotEmpty()) storage.selectedGroqModel = m
-            Toast.makeText(ctx, "Saved (${storage.getGroqKeys().size} Groq keys)", Toast.LENGTH_SHORT).show()
+            onNotice("Saved (${storage.getGroqKeys().size} Groq keys)")
             dlg.dismiss()
         }.apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {

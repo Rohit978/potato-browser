@@ -1,19 +1,33 @@
 package com.potato.browser
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.DownloadManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.role.RoleManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.os.Handler
+import android.os.Looper
 import android.os.Message
+import android.provider.Settings
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.Gravity
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
@@ -22,7 +36,10 @@ import android.view.inputmethod.EditorInfo
 import android.webkit.*
 import android.widget.*
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
@@ -34,7 +51,8 @@ data class BrowserTab(
     var title: String = "New Tab",
     var url: String = "about:newtab",
     val perSiteBlocks: MutableMap<String, Int> = mutableMapOf(),
-    var pageBlockedCount: Int = 0
+    var pageBlockedCount: Int = 0,
+    var thumbnail: Bitmap? = null
 )
 
 data class SuggestionItem(
@@ -48,8 +66,10 @@ data class SuggestionItem(
 class MainActivity : AppCompatActivity() {
 
     private lateinit var storage: BrowserStorage
+    private lateinit var mainBrowserLayout: LinearLayout
     private lateinit var topBar: LinearLayout
     private lateinit var bottomBar: LinearLayout
+    private lateinit var bottomDivider: View
     private lateinit var urlInput: EditText
     private lateinit var ivSecurity: ImageView
     private lateinit var btnOmnibarAction: ImageButton
@@ -69,24 +89,53 @@ class MainActivity : AppCompatActivity() {
     private lateinit var findBar: LinearLayout
     private lateinit var findInput: EditText
     private lateinit var webContainer: FrameLayout
+    private lateinit var tabSwitcherOverlay: FrameLayout
+    private lateinit var setupOverlay: FrameLayout
+    private lateinit var washiBanner: LinearLayout
+    private lateinit var txtBannerMsg: TextView
+    private lateinit var btnBannerAction: TextView
 
     private val tabs = mutableListOf<BrowserTab>()
+    private val recentlyClosedTabs = ArrayDeque<Pair<String, Boolean>>()
     private val tabUrlsByView = ConcurrentHashMap<WebView, String>()
     private var activeIndex = -1
     private var sessionBlocked = 0
     private var fullscreenView: View? = null
     private var fullscreenCallback: WebChromeClient.CustomViewCallback? = null
     private val aiExecutor = Executors.newSingleThreadExecutor()
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var hideBannerRunnable: Runnable? = null
 
     private var suggestionItems: List<SuggestionItem> = emptyList()
 
+    private val notificationPermLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) {
+                storage.notificationsEnabled = true
+                sendBrowserNotification("POTATO Browser", "Notifications are active for downloads and browser alerts.")
+                showWashiBanner("Notifications allowed ✓")
+            } else {
+                showWashiBanner("Notification permission declined")
+            }
+            if (setupOverlay.visibility == View.VISIBLE) openSetupPage()
+        }
+
+    private val defaultBrowserLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            if (setupOverlay.visibility == View.VISIBLE) openSetupPage()
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        storage = BrowserStorage(this)
+        applyThemeMode(storage.themeMode)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
-        storage = BrowserStorage(this)
+        createNotificationChannel()
 
+        mainBrowserLayout = findViewById(R.id.main_browser_layout)
         topBar = findViewById(R.id.top_bar)
         bottomBar = findViewById(R.id.bottom_bar)
+        bottomDivider = findViewById(R.id.bottom_divider)
         urlInput = findViewById(R.id.url_input)
         ivSecurity = findViewById(R.id.iv_security)
         btnOmnibarAction = findViewById(R.id.btn_omnibar_action)
@@ -106,15 +155,29 @@ class MainActivity : AppCompatActivity() {
         findBar = findViewById(R.id.find_bar)
         findInput = findViewById(R.id.find_input)
         webContainer = findViewById(R.id.webview_container)
+        tabSwitcherOverlay = findViewById(R.id.tab_switcher_overlay)
+        setupOverlay = findViewById(R.id.setup_overlay)
+        washiBanner = findViewById(R.id.washi_banner)
+        txtBannerMsg = findViewById(R.id.txt_banner_msg)
+        btnBannerAction = findViewById(R.id.btn_banner_action)
 
         setupToolbarActions()
         setupOmnibar()
         setupFindBar()
+        applyOmnibarPosition()
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (fullscreenView != null) {
                     fullscreenCallback?.onCustomViewHidden()
+                    return
+                }
+                if (setupOverlay.visibility == View.VISIBLE && storage.setupCompleted) {
+                    setupOverlay.visibility = View.GONE
+                    return
+                }
+                if (tabSwitcherOverlay.visibility == View.VISIBLE) {
+                    tabSwitcherOverlay.visibility = View.GONE
                     return
                 }
                 if (suggestionsCard.visibility == View.VISIBLE) {
@@ -138,42 +201,210 @@ class MainActivity : AppCompatActivity() {
 
         val initialUrl = intent?.dataString
         openNewTab(initialUrl ?: "about:newtab", isIncognito = false)
+        if (!storage.setupCompleted && initialUrl.isNullOrBlank()) {
+            openSetupPage()
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (setupOverlay.visibility == View.VISIBLE) {
+            openSetupPage()
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         val incoming = intent.dataString
         if (!incoming.isNullOrBlank()) {
+            setupOverlay.visibility = View.GONE
             openNewTab(incoming, isIncognito = false)
         }
     }
 
+    private fun applyThemeMode(mode: String) {
+        val flag = when (mode) {
+            "light" -> AppCompatDelegate.MODE_NIGHT_NO
+            "dark" -> AppCompatDelegate.MODE_NIGHT_YES
+            else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+        }
+        AppCompatDelegate.setDefaultNightMode(flag)
+    }
+
+    private fun applyOmnibarPosition() {
+        val parent = mainBrowserLayout
+        val contentStack = webContainer.parent as View
+        parent.removeAllViews()
+        if (storage.bottomOmnibar) {
+            parent.addView(findBar)
+            parent.addView(contentStack)
+            parent.addView(progressBar)
+            parent.addView(bottomDivider)
+            parent.addView(topBar)
+            parent.addView(bottomBar)
+        } else {
+            parent.addView(topBar)
+            parent.addView(progressBar)
+            parent.addView(findBar)
+            parent.addView(contentStack)
+            parent.addView(bottomDivider)
+            parent.addView(bottomBar)
+        }
+        (suggestionsCard.layoutParams as? FrameLayout.LayoutParams)?.let {
+            it.gravity = if (storage.bottomOmnibar) Gravity.BOTTOM else Gravity.TOP
+            suggestionsCard.layoutParams = it
+        }
+        (washiBanner.layoutParams as? FrameLayout.LayoutParams)?.let {
+            val dp = resources.displayMetrics.density
+            it.bottomMargin = ((if (storage.bottomOmnibar) 124 else 68) * dp).toInt()
+            washiBanner.layoutParams = it
+        }
+    }
+
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val ch = NotificationChannel(
+                "potato_alerts",
+                "POTATO Browser Notifications",
+                NotificationManager.IMPORTANCE_DEFAULT
+            ).apply {
+                description = "Downloads and browser alerts from POTATO Browser"
+            }
+            (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).createNotificationChannel(ch)
+        }
+    }
+
+    private fun isNotificationGranted(): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        } else true
+    }
+
+    private fun requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (!isNotificationGranted()) {
+                notificationPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                sendBrowserNotification("POTATO Browser", "Browser notifications are enabled ✓")
+                showWashiBanner("Notifications already enabled ✓")
+            }
+        } else {
+            sendBrowserNotification("POTATO Browser", "Browser notifications are enabled ✓")
+            showWashiBanner("Notifications enabled ✓")
+        }
+    }
+
+    private fun isDefaultBrowser(): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val rm = getSystemService(RoleManager::class.java)
+            rm?.isRoleHeld(RoleManager.ROLE_BROWSER) == true
+        } else {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com"))
+            val res = packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
+            res?.activityInfo?.packageName == packageName
+        }
+    }
+
+    private fun requestDefaultBrowser() {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val rm = getSystemService(RoleManager::class.java)
+                if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_BROWSER) && !rm.isRoleHeld(RoleManager.ROLE_BROWSER)) {
+                    defaultBrowserLauncher.launch(rm.createRequestRoleIntent(RoleManager.ROLE_BROWSER))
+                    return
+                }
+            }
+            defaultBrowserLauncher.launch(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
+        } catch (_: Exception) {
+            showWashiBanner("Open Android Settings -> Default Apps -> Browser")
+        }
+    }
+
+    private fun sendBrowserNotification(title: String, message: String) {
+        if (!storage.notificationsEnabled || !isNotificationGranted()) return
+        try {
+            val tapIntent = Intent(this, MainActivity::class.java)
+            val pi = PendingIntent.getActivity(
+                this,
+                0,
+                tapIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val notif = NotificationCompat.Builder(this, "potato_alerts")
+                .setSmallIcon(R.drawable.ic_sparkle)
+                .setContentTitle(title)
+                .setContentText(message)
+                .setAutoCancel(true)
+                .setContentIntent(pi)
+                .build()
+            (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+                .notify((System.currentTimeMillis() % 100000).toInt(), notif)
+        } catch (_: Exception) {}
+    }
+
+    private fun openSetupPage() {
+        SetupController.show(
+            ctx = this,
+            container = setupOverlay,
+            storage = storage,
+            isDefaultBrowser = { isDefaultBrowser() },
+            isNotificationGranted = { isNotificationGranted() },
+            onRequestDefaultBrowser = { requestDefaultBrowser() },
+            onRequestNotifications = { requestNotificationPermission() },
+            onApplyTheme = { mode -> applyThemeMode(mode) },
+            onFinish = {
+                setupOverlay.visibility = View.GONE
+                applyOmnibarPosition()
+                tabs.forEach { it.webView.settings.textZoom = storage.textZoom }
+                activeTab()?.let {
+                    if (it.url == "about:newtab") loadInActiveTab("about:newtab")
+                }
+                showWashiBanner("Preferences saved ✓")
+            }
+        )
+    }
+
     private fun activeTab(): BrowserTab? = tabs.getOrNull(activeIndex)
+
+    private fun showWashiBanner(message: String, actionLabel: String? = null, onAction: (() -> Unit)? = null) {
+        hideBannerRunnable?.let { mainHandler.removeCallbacks(it) }
+        txtBannerMsg.text = message
+        if (!actionLabel.isNullOrBlank() && onAction != null) {
+            btnBannerAction.text = actionLabel
+            btnBannerAction.visibility = View.VISIBLE
+            btnBannerAction.setOnClickListener {
+                washiBanner.visibility = View.GONE
+                onAction()
+            }
+        } else {
+            btnBannerAction.visibility = View.GONE
+            btnBannerAction.setOnClickListener(null)
+        }
+        washiBanner.visibility = View.VISIBLE
+        val r = Runnable { washiBanner.visibility = View.GONE }
+        hideBannerRunnable = r
+        mainHandler.postDelayed(r, 3200L)
+    }
 
     private fun setupToolbarActions() {
         btnBack.setOnClickListener { activeTab()?.webView?.takeIf { it.canGoBack() }?.goBack() }
         btnForward.setOnClickListener { activeTab()?.webView?.takeIf { it.canGoForward() }?.goForward() }
         btnHome.setOnClickListener { loadInActiveTab("about:newtab") }
-        btnTabs.setOnClickListener {
-            BrowserSheets.showTabsSheet(
-                ctx = this,
-                tabs = tabs,
-                activeIndex = activeIndex,
-                onSwitch = { switchToTab(it) },
-                onClose = { closeTab(it) },
-                onNewTab = { priv -> openNewTab("about:newtab", priv) }
-            )
-        }
-        btnShields.setOnClickListener {
-            val tab = activeTab() ?: return@setOnClickListener
+        btnTabs.setOnClickListener { openFullTabSwitcher(activeTab()?.isIncognito == true) }
+        val openShields = View.OnClickListener {
+            val tab = activeTab() ?: return@OnClickListener
             BrowserSheets.showShieldsSheet(this, storage, tab, sessionBlocked) {
                 tab.webView.reload()
                 updateToolbarUi()
             }
         }
+        btnShields.setOnClickListener(openShields)
+        ivSecurity.setOnClickListener(openShields)
         btnTess.setOnClickListener {
             val tab = activeTab() ?: return@setOnClickListener
-            BrowserSheets.showTessSheet(this, storage, tab, aiExecutor)
+            BrowserSheets.showTessSheet(this, storage, tab, aiExecutor) { msg ->
+                showWashiBanner(msg)
+            }
         }
         btnMenu.setOnClickListener { openMenuSheet() }
         btnOmnibarAction.setOnClickListener {
@@ -183,6 +414,72 @@ class MainActivity : AppCompatActivity() {
                 activeTab()?.webView?.reload()
             }
         }
+    }
+
+    private fun captureTabThumbnail(tab: BrowserTab?) {
+        if (tab == null || tab.url == "about:newtab") return
+        val wv = tab.webView
+        if (wv.width <= 0 || wv.height <= 0) return
+        try {
+            val w = (wv.width / 2).coerceAtLeast(1)
+            val h = (wv.height / 2).coerceAtLeast(1)
+            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.RGB_565)
+            val canvas = Canvas(bmp)
+            canvas.scale(0.5f, 0.5f)
+            wv.draw(canvas)
+            tab.thumbnail = bmp
+        } catch (_: Exception) {}
+    }
+
+    private fun openFullTabSwitcher(viewingPrivate: Boolean) {
+        captureTabThumbnail(activeTab())
+        TabGridController.show(
+            ctx = this,
+            container = tabSwitcherOverlay,
+            tabs = tabs,
+            activeIndex = activeIndex,
+            initialPrivateFilter = viewingPrivate,
+            hasRecentlyClosed = recentlyClosedTabs.isNotEmpty(),
+            onSelectTab = { idx -> switchToTab(idx) },
+            onCloseTab = { idx, wasPrivateView ->
+                val closedTitle = tabs.getOrNull(idx)?.title ?: "Tab"
+                closeTab(idx)
+                openFullTabSwitcher(wasPrivateView)
+                showWashiBanner("Closed \"$closedTitle\"", "UNDO") {
+                    reopenLastClosedTab()
+                }
+            },
+            onNewTab = { priv -> openNewTab("about:newtab", priv) },
+            onCloseAllInGroup = { privGroup ->
+                val toRemove = tabs.withIndex().filter { it.value.isIncognito == privGroup }.map { it.index }.sortedDescending()
+                toRemove.forEach { idx ->
+                    val removed = tabs.removeAt(idx)
+                    if (!removed.isIncognito && removed.url != "about:newtab") {
+                        recentlyClosedTabs.addFirst(removed.url to removed.isIncognito)
+                    }
+                    tabUrlsByView.remove(removed.webView)
+                    webContainer.removeView(removed.webView)
+                    removed.webView.destroy()
+                }
+                if (tabs.isEmpty()) {
+                    tabSwitcherOverlay.visibility = View.GONE
+                    openNewTab("about:newtab", isIncognito = false)
+                } else {
+                    activeIndex = activeIndex.coerceIn(0, tabs.lastIndex)
+                    switchToTab(activeIndex)
+                    openFullTabSwitcher(privGroup)
+                }
+                showWashiBanner(if (privGroup) "Private tabs closed" else "Tabs closed")
+            },
+            onReopenClosed = { reopenLastClosedTab() },
+            onDismiss = { tabSwitcherOverlay.visibility = View.GONE }
+        )
+    }
+
+    private fun reopenLastClosedTab() {
+        val last = recentlyClosedTabs.removeFirstOrNull() ?: return
+        tabSwitcherOverlay.visibility = View.GONE
+        openNewTab(last.first, last.second)
     }
 
     private fun setupOmnibar() {
@@ -220,7 +517,7 @@ class MainActivity : AppCompatActivity() {
                 val instant = OmnibarEngine.evaluateInstant(raw)
                 if (instant != null) {
                     copyToClipboard(instant.copyValue)
-                    Toast.makeText(this, "Copied: ${instant.copyValue}", Toast.LENGTH_SHORT).show()
+                    showWashiBanner("Copied: ${instant.copyValue}")
                 } else {
                     loadInActiveTab(raw)
                 }
@@ -235,7 +532,7 @@ class MainActivity : AppCompatActivity() {
             if (item.actionValue.startsWith("COPY:")) {
                 val v = item.actionValue.removePrefix("COPY:")
                 copyToClipboard(v)
-                Toast.makeText(this, "Copied: $v", Toast.LENGTH_SHORT).show()
+                showWashiBanner("Copied: $v")
             } else {
                 loadInActiveTab(item.actionValue)
             }
@@ -338,6 +635,7 @@ class MainActivity : AppCompatActivity() {
             displayZoomControls = false
             useWideViewPort = true
             loadWithOverviewMode = true
+            textZoom = storage.textZoom
             mediaPlaybackRequiresUserGesture = false
             setSupportMultipleWindows(true)
             javaScriptCanOpenWindowsAutomatically = true
@@ -357,19 +655,18 @@ class MainActivity : AppCompatActivity() {
 
         wv.setDownloadListener { url, userAgent, contentDisposition, mimetype, _ ->
             try {
+                val fileName = URLUtil.guessFileName(url, contentDisposition, mimetype)
                 val req = DownloadManager.Request(Uri.parse(url))
                     .setMimeType(mimetype)
                     .addRequestHeader("User-Agent", userAgent)
                     .setDescription("Downloading via POTATO Browser")
                     .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                    .setDestinationInExternalPublicDir(
-                        Environment.DIRECTORY_DOWNLOADS,
-                        URLUtil.guessFileName(url, contentDisposition, mimetype)
-                    )
+                    .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
                 (getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(req)
-                Toast.makeText(this, "Download started…", Toast.LENGTH_SHORT).show()
+                showWashiBanner("Downloading $fileName")
+                sendBrowserNotification("Downloading", fileName)
             } catch (e: Exception) {
-                Toast.makeText(this, "Download failed: ${e.message}", Toast.LENGTH_SHORT).show()
+                showWashiBanner("Download failed: ${e.message}")
             }
         }
 
@@ -441,6 +738,7 @@ class MainActivity : AppCompatActivity() {
                     wv.evaluateJavascript(PotatoShields.COSMETIC_AND_YOUTUBE_JS, null)
                 }
                 if (activeTab() == t) updateToolbarUi()
+                captureTabThumbnail(t)
             }
         }
 
@@ -481,6 +779,16 @@ class MainActivity : AppCompatActivity() {
                 return false
             }
 
+            override fun onPermissionRequest(request: PermissionRequest?) {
+                if (request == null) return
+                val host = PotatoShields.extractDomain(request.origin?.toString())
+                runOnUiThread {
+                    showWashiBanner("${host.ifBlank { "Site" }} requested media permission", "ALLOW") {
+                        request.grant(request.resources)
+                    }
+                }
+            }
+
             override fun onShowCustomView(view: View?, callback: CustomViewCallback?) {
                 if (view == null) return
                 fullscreenView = view
@@ -505,20 +813,13 @@ class MainActivity : AppCompatActivity() {
             fun deleteCachedSearch(q: String) {
                 runOnUiThread { storage.deleteSearch(q) }
             }
-
-            @JavascriptInterface
-            fun openTessWithPrompt(prompt: String) {
-                runOnUiThread {
-                    val tab = activeTab() ?: return@runOnUiThread
-                    BrowserSheets.showTessSheet(this@MainActivity, storage, tab, aiExecutor, prompt)
-                }
-            }
         }, "PotatoMobile")
 
         return wv
     }
 
     private fun openNewTab(rawUrl: String, isIncognito: Boolean) {
+        captureTabThumbnail(activeTab())
         val wv = createConfiguredWebView(isIncognito)
         val tab = BrowserTab(System.currentTimeMillis() + tabs.size, wv, isIncognito)
         tabs.add(tab)
@@ -528,6 +829,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun switchToTab(index: Int) {
         if (index !in tabs.indices) return
+        if (activeIndex in tabs.indices && activeIndex != index) {
+            captureTabThumbnail(tabs[activeIndex])
+        }
         activeIndex = index
         webContainer.removeAllViews()
         val tab = tabs[index]
@@ -538,6 +842,10 @@ class MainActivity : AppCompatActivity() {
     private fun closeTab(index: Int) {
         if (index !in tabs.indices) return
         val removed = tabs.removeAt(index)
+        if (!removed.isIncognito && removed.url != "about:newtab") {
+            recentlyClosedTabs.addFirst(removed.url to removed.isIncognito)
+            while (recentlyClosedTabs.size > 15) recentlyClosedTabs.removeLast()
+        }
         tabUrlsByView.remove(removed.webView)
         webContainer.removeView(removed.webView)
         removed.webView.destroy()
@@ -554,7 +862,8 @@ class MainActivity : AppCompatActivity() {
         val trimmed = rawInput.trim()
         if (trimmed.isEmpty() || trimmed == "about:newtab") {
             tab.url = "about:newtab"
-            tab.title = if (tab.isIncognito) "Private Vault" else "New Tab"
+            tab.title = if (tab.isIncognito) "Private Tab" else "New Tab"
+            tab.thumbnail = null
             tab.webView.loadDataWithBaseURL(
                 "https://potato.internal/",
                 HomeHtmlBuilder.buildNewTabHtml(storage, tab.isIncognito),
@@ -628,15 +937,15 @@ class MainActivity : AppCompatActivity() {
         btnHome.imageTintList = inkTint
         btnMenu.imageTintList = inkTint
         txtTabCount.setTextColor(ink)
-        txtTabCount.background = android.graphics.drawable.GradientDrawable().apply {
-            shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+        txtTabCount.background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
             cornerRadius = 6f * resources.displayMetrics.density
-            setColor(android.graphics.Color.TRANSPARENT)
+            setColor(Color.TRANSPARENT)
             setStroke((1.8f * resources.displayMetrics.density).toInt(), ink)
         }
 
-        findViewById<LinearLayout>(R.id.omnibar_pill).background = android.graphics.drawable.GradientDrawable().apply {
-            shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+        findViewById<LinearLayout>(R.id.omnibar_pill).background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
             cornerRadius = 24f * resources.displayMetrics.density
             setColor(surf)
             setStroke((1f * resources.displayMetrics.density).toInt(), ContextCompat.getColor(this@MainActivity, R.color.washi_border))
@@ -651,11 +960,15 @@ class MainActivity : AppCompatActivity() {
     private fun openMenuSheet() {
         val tab = activeTab() ?: return
         val actions = mapOf(
+            "forward" to { tab.webView.takeIf { it.canGoForward() }?.goForward(); Unit },
             "reload" to { tab.webView.reload() },
             "bookmark" to {
                 val added = storage.toggleBookmark(tab.title, tab.url)
-                Toast.makeText(this, if (added) "Bookmarked ★" else "Bookmark removed", Toast.LENGTH_SHORT).show()
+                showWashiBanner(if (added) "Bookmarked ★" else "Bookmark removed")
             },
+            "newtab" to { openNewTab("about:newtab", false) },
+            "private" to { openNewTab("about:newtab", true) },
+            "reopen" to { reopenLastClosedTab() },
             "reader" to { tab.webView.evaluateJavascript(PotatoShields.READER_MODE_JS, null); Unit },
             "find" to {
                 findBar.visibility = View.VISIBLE
@@ -669,8 +982,10 @@ class MainActivity : AppCompatActivity() {
                 } else null
                 tab.webView.reload()
             },
-            "private" to { openNewTab("about:newtab", true) },
-            "library" to { BrowserSheets.showLibrarySheet(this, storage) { loadInActiveTab(it) } },
+            "library" to {
+                BrowserSheets.showLibrarySheet(this, storage, { showWashiBanner(it) }) { loadInActiveTab(it) }
+            },
+            "setup" to { openSetupPage() },
             "share" to {
                 val send = Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
@@ -679,12 +994,19 @@ class MainActivity : AppCompatActivity() {
                 startActivity(Intent.createChooser(send, "Share link"))
             },
             "settings" to {
-                BrowserSheets.showSettingsSheet(this, storage) {
+                BrowserSheets.showSettingsSheet(this, storage, { showWashiBanner(it) }) {
                     if (tab.url == "about:newtab") loadInActiveTab("about:newtab")
                 }
             }
         )
-        BrowserSheets.showMenuSheet(this, storage, tab, actions)
+        BrowserSheets.showMenuSheet(
+            ctx = this,
+            storage = storage,
+            tab = tab,
+            hasRecentlyClosed = recentlyClosedTabs.isNotEmpty(),
+            onZoomChange = { zoom -> tabs.forEach { it.webView.settings.textZoom = zoom } },
+            actions = actions
+        )
     }
 
     private fun copyToClipboard(text: String) {

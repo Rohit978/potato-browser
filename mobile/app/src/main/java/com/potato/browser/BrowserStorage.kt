@@ -29,6 +29,30 @@ class BrowserStorage(context: Context) {
         get() = prefs.getBoolean("desktop_mode", false)
         set(v) = prefs.edit().putBoolean("desktop_mode", v).apply()
 
+    var textZoom: Int
+        get() = prefs.getInt("text_zoom", 100)
+        set(v) = prefs.edit().putInt("text_zoom", v.coerceIn(75, 160)).apply()
+
+    var setupCompleted: Boolean
+        get() = prefs.getBoolean("setup_completed", false)
+        set(v) = prefs.edit().putBoolean("setup_completed", v).apply()
+
+    var themeMode: String
+        get() = prefs.getString("theme_mode", "system") ?: "system"
+        set(v) = prefs.edit().putString("theme_mode", v).apply()
+
+    var bottomOmnibar: Boolean
+        get() = prefs.getBoolean("bottom_omnibar", false)
+        set(v) = prefs.edit().putBoolean("bottom_omnibar", v).apply()
+
+    var notificationsEnabled: Boolean
+        get() = prefs.getBoolean("notifications_enabled", true)
+        set(v) = prefs.edit().putBoolean("notifications_enabled", v).apply()
+
+    var customHomeTitle: String
+        get() = prefs.getString("custom_home_title", "POTATO") ?: "POTATO"
+        set(v) = prefs.edit().putString("custom_home_title", v.trim().ifBlank { "POTATO" }).apply()
+
     var totalBlocked: Long
         get() = prefs.getLong("total_blocked", 0L)
         set(v) = prefs.edit().putLong("total_blocked", v).apply()

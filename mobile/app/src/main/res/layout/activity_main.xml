@@ -1,303 +1,369 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/root_layout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/washi_bg"
-    android:orientation="vertical">
+    android:background="@color/washi_bg">
 
-    <!-- Elevated Top Washi Omnibar Bar -->
+    <!-- Primary Browser Screen -->
     <LinearLayout
-        android:id="@+id/top_bar"
+        android:id="@+id/main_browser_layout"
         android:layout_width="match_parent"
-        android:layout_height="60dp"
-        android:background="@color/washi_bg"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="10dp">
+        android:layout_height="match_parent"
+        android:orientation="vertical">
 
+        <!-- Elevated Top Washi Omnibar Bar -->
         <LinearLayout
-            android:id="@+id/btn_shields"
-            android:layout_width="wrap_content"
-            android:layout_height="36dp"
-            android:background="@drawable/bg_pill_shield"
-            android:clickable="true"
-            android:focusable="true"
-            android:foreground="?attr/selectableItemBackgroundBorderless"
-            android:gravity="center"
+            android:id="@+id/top_bar"
+            android:layout_width="match_parent"
+            android:layout_height="60dp"
+            android:background="@color/washi_bg"
+            android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingHorizontal="10dp">
 
-            <ImageView
-                android:id="@+id/iv_shield"
-                android:layout_width="16dp"
-                android:layout_height="16dp"
-                android:contentDescription="Shields"
-                android:src="@drawable/ic_shield"
-                app:tint="@color/washi_shield" />
-
-            <TextView
-                android:id="@+id/txt_shields_count"
+            <LinearLayout
+                android:id="@+id/btn_shields"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:text="0"
-                android:textColor="@color/washi_shield"
-                android:textSize="12sp"
-                android:textStyle="bold" />
+                android:layout_height="36dp"
+                android:background="@drawable/bg_pill_shield"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackgroundBorderless"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:paddingHorizontal="10dp">
+
+                <ImageView
+                    android:id="@+id/iv_shield"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:contentDescription="Shields"
+                    android:src="@drawable/ic_shield"
+                    app:tint="@color/washi_shield" />
+
+                <TextView
+                    android:id="@+id/txt_shields_count"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:text="0"
+                    android:textColor="@color/washi_shield"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/omnibar_pill"
+                android:layout_width="0dp"
+                android:layout_height="42dp"
+                android:layout_marginHorizontal="8dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_omnibar"
+                android:elevation="2dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="12dp"
+                android:paddingEnd="6dp">
+
+                <ImageView
+                    android:id="@+id/iv_security"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:clickable="true"
+                    android:contentDescription="Site Info"
+                    android:focusable="true"
+                    android:src="@drawable/ic_lock"
+                    app:tint="@color/washi_shield" />
+
+                <EditText
+                    android:id="@+id/url_input"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:background="@null"
+                    android:hint="Search, URL, !bang, math..."
+                    android:imeOptions="actionGo"
+                    android:inputType="textUri|textNoSuggestions"
+                    android:maxLines="1"
+                    android:selectAllOnFocus="true"
+                    android:textColor="@color/washi_ink"
+                    android:textColorHint="@color/washi_muted"
+                    android:textSize="14sp" />
+
+                <ImageButton
+                    android:id="@+id/btn_omnibar_action"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Reload or Clear"
+                    android:padding="6dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_refresh"
+                    app:tint="@color/washi_muted" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/btn_tess"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:background="@drawable/bg_pill_accent"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackgroundBorderless"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:paddingHorizontal="10dp">
+
+                <ImageView
+                    android:id="@+id/iv_tess"
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:contentDescription="TESS AI"
+                    android:src="@drawable/ic_sparkle"
+                    app:tint="@color/washi_accent" />
+
+                <TextView
+                    android:id="@+id/txt_tess"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:text="TESS"
+                    android:textColor="@color/washi_accent"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
         </LinearLayout>
 
+        <!-- Thin Accent Progress Bar -->
+        <ProgressBar
+            android:id="@+id/page_progress"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="2.5dp"
+            android:max="100"
+            android:progressBackgroundTint="@android:color/transparent"
+            android:progressTint="@color/washi_accent"
+            android:visibility="gone" />
+
+        <!-- Find in Page Bar -->
         <LinearLayout
-            android:id="@+id/omnibar_pill"
-            android:layout_width="0dp"
-            android:layout_height="42dp"
-            android:layout_marginHorizontal="8dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_omnibar"
-            android:elevation="2dp"
+            android:id="@+id/find_bar"
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:background="@color/washi_surface"
+            android:elevation="3dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="12dp"
-            android:paddingEnd="6dp">
-
-            <ImageView
-                android:id="@+id/iv_security"
-                android:layout_width="14dp"
-                android:layout_height="14dp"
-                android:contentDescription="Secure"
-                android:src="@drawable/ic_lock"
-                app:tint="@color/washi_shield" />
+            android:paddingHorizontal="12dp"
+            android:visibility="gone">
 
             <EditText
-                android:id="@+id/url_input"
+                android:id="@+id/find_input"
                 android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_marginStart="8dp"
+                android:layout_height="36dp"
                 android:layout_weight="1"
                 android:background="@null"
-                android:hint="Search, URL, !bang, math..."
-                android:imeOptions="actionGo"
-                android:inputType="textUri|textNoSuggestions"
+                android:hint="Find in page..."
+                android:imeOptions="actionSearch"
                 android:maxLines="1"
-                android:selectAllOnFocus="true"
                 android:textColor="@color/washi_ink"
                 android:textColorHint="@color/washi_muted"
-                android:textSize="14sp" />
+                android:textSize="13.5sp" />
+
+            <Button
+                android:id="@+id/btn_find_prev"
+                style="?android:attr/borderlessButtonStyle"
+                android:layout_width="40dp"
+                android:layout_height="36dp"
+                android:text="▲"
+                android:textColor="@color/washi_ink" />
+
+            <Button
+                android:id="@+id/btn_find_next"
+                style="?android:attr/borderlessButtonStyle"
+                android:layout_width="40dp"
+                android:layout_height="36dp"
+                android:text="▼"
+                android:textColor="@color/washi_ink" />
 
             <ImageButton
-                android:id="@+id/btn_omnibar_action"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
+                android:id="@+id/btn_find_close"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Reload or Clear"
-                android:padding="6dp"
-                android:scaleType="centerInside"
-                android:src="@drawable/ic_refresh"
+                android:contentDescription="Close find"
+                android:src="@drawable/ic_close"
                 app:tint="@color/washi_muted" />
         </LinearLayout>
 
-        <LinearLayout
-            android:id="@+id/btn_tess"
-            android:layout_width="wrap_content"
-            android:layout_height="36dp"
-            android:background="@drawable/bg_pill_accent"
-            android:clickable="true"
-            android:focusable="true"
-            android:foreground="?attr/selectableItemBackgroundBorderless"
-            android:gravity="center"
-            android:orientation="horizontal"
-            android:paddingHorizontal="10dp">
-
-            <ImageView
-                android:id="@+id/iv_tess"
-                android:layout_width="14dp"
-                android:layout_height="14dp"
-                android:contentDescription="TESS AI"
-                android:src="@drawable/ic_sparkle"
-                app:tint="@color/washi_accent" />
-
-            <TextView
-                android:id="@+id/txt_tess"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:text="TESS"
-                android:textColor="@color/washi_accent"
-                android:textSize="11.5sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-    </LinearLayout>
-
-    <!-- Thin Accent Progress Bar -->
-    <ProgressBar
-        android:id="@+id/page_progress"
-        style="?android:attr/progressBarStyleHorizontal"
-        android:layout_width="match_parent"
-        android:layout_height="2.5dp"
-        android:max="100"
-        android:progressBackgroundTint="@android:color/transparent"
-        android:progressTint="@color/washi_accent"
-        android:visibility="gone" />
-
-    <!-- Find in Page Bar -->
-    <LinearLayout
-        android:id="@+id/find_bar"
-        android:layout_width="match_parent"
-        android:layout_height="46dp"
-        android:background="@color/washi_surface"
-        android:elevation="3dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="12dp"
-        android:visibility="gone">
-
-        <EditText
-            android:id="@+id/find_input"
-            android:layout_width="0dp"
-            android:layout_height="36dp"
-            android:layout_weight="1"
-            android:background="@null"
-            android:hint="Find in page..."
-            android:imeOptions="actionSearch"
-            android:maxLines="1"
-            android:textColor="@color/washi_ink"
-            android:textColorHint="@color/washi_muted"
-            android:textSize="13.5sp" />
-
-        <Button
-            android:id="@+id/btn_find_prev"
-            style="?android:attr/borderlessButtonStyle"
-            android:layout_width="40dp"
-            android:layout_height="36dp"
-            android:text="▲"
-            android:textColor="@color/washi_ink" />
-
-        <Button
-            android:id="@+id/btn_find_next"
-            style="?android:attr/borderlessButtonStyle"
-            android:layout_width="40dp"
-            android:layout_height="36dp"
-            android:text="▼"
-            android:textColor="@color/washi_ink" />
-
-        <ImageButton
-            android:id="@+id/btn_find_close"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Close find"
-            android:src="@drawable/ic_close"
-            app:tint="@color/washi_muted" />
-    </LinearLayout>
-
-    <!-- Main WebView Stack + Floating Omnibar Suggestions -->
-    <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1">
-
+        <!-- WebView Stack + Floating Omnibar Card + Washi Snackbar -->
         <FrameLayout
-            android:id="@+id/webview_container"
             android:layout_width="match_parent"
-            android:layout_height="match_parent" />
+            android:layout_height="0dp"
+            android:layout_weight="1">
 
-        <LinearLayout
-            android:id="@+id/suggestions_card"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_margin="10dp"
-            android:background="@drawable/bg_suggestions_card"
-            android:elevation="12dp"
-            android:orientation="vertical"
-            android:paddingVertical="4dp"
-            android:visibility="gone">
+            <FrameLayout
+                android:id="@+id/webview_container"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
 
-            <ListView
-                android:id="@+id/omnibar_suggestions"
+            <LinearLayout
+                android:id="@+id/suggestions_card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:divider="@color/washi_border"
-                android:dividerHeight="1dp" />
-        </LinearLayout>
-    </FrameLayout>
+                android:layout_margin="10dp"
+                android:background="@drawable/bg_suggestions_card"
+                android:elevation="12dp"
+                android:orientation="vertical"
+                android:paddingVertical="4dp"
+                android:visibility="gone">
 
-    <View
-        android:id="@+id/bottom_divider"
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="@color/washi_border" />
-
-    <!-- Bottom Thumb Navigation Bar -->
-    <LinearLayout
-        android:id="@+id/bottom_bar"
-        android:layout_width="match_parent"
-        android:layout_height="54dp"
-        android:background="@color/washi_surface"
-        android:gravity="center"
-        android:orientation="horizontal">
-
-        <ImageButton
-            android:id="@+id/btn_back"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Back"
-            android:src="@drawable/ic_back"
-            app:tint="@color/washi_ink" />
-
-        <ImageButton
-            android:id="@+id/btn_forward"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Forward"
-            android:src="@drawable/ic_forward"
-            app:tint="@color/washi_ink" />
-
-        <ImageButton
-            android:id="@+id/btn_home"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Home"
-            android:src="@drawable/ic_home"
-            app:tint="@color/washi_ink" />
-
-        <FrameLayout
-            android:id="@+id/btn_tabs"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:clickable="true"
-            android:focusable="true">
-
-            <TextView
-                android:id="@+id/txt_tab_count"
-                android:layout_width="23dp"
-                android:layout_height="23dp"
-                android:layout_gravity="center"
-                android:background="@drawable/bg_tab_count"
-                android:gravity="center"
-                android:text="1"
-                android:textColor="@color/washi_ink"
-                android:textSize="11.5sp"
-                android:textStyle="bold" />
+                <ListView
+                    android:id="@+id/omnibar_suggestions"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:divider="@color/washi_border"
+                    android:dividerHeight="1dp" />
+            </LinearLayout>
         </FrameLayout>
 
-        <ImageButton
-            android:id="@+id/btn_menu"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Menu"
-            android:src="@drawable/ic_menu"
-            app:tint="@color/washi_ink" />
+        <View
+            android:id="@+id/bottom_divider"
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/washi_border" />
+
+        <!-- Bottom Thumb Navigation Bar -->
+        <LinearLayout
+            android:id="@+id/bottom_bar"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:background="@color/washi_surface"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/btn_back"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Back"
+                android:src="@drawable/ic_back"
+                app:tint="@color/washi_ink" />
+
+            <ImageButton
+                android:id="@+id/btn_forward"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Forward"
+                android:src="@drawable/ic_forward"
+                app:tint="@color/washi_ink" />
+
+            <ImageButton
+                android:id="@+id/btn_home"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Home"
+                android:src="@drawable/ic_home"
+                app:tint="@color/washi_ink" />
+
+            <FrameLayout
+                android:id="@+id/btn_tabs"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true">
+
+                <TextView
+                    android:id="@+id/txt_tab_count"
+                    android:layout_width="23dp"
+                    android:layout_height="23dp"
+                    android:layout_gravity="center"
+                    android:background="@drawable/bg_tab_count"
+                    android:gravity="center"
+                    android:text="1"
+                    android:textColor="@color/washi_ink"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+            </FrameLayout>
+
+            <ImageButton
+                android:id="@+id/btn_menu"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Menu"
+                android:src="@drawable/ic_menu"
+                app:tint="@color/washi_ink" />
+        </LinearLayout>
     </LinearLayout>
 
-</LinearLayout>
+    <!-- Full-Page Chrome/Edge-Style Washi Tab Switcher Overlay -->
+    <FrameLayout
+        android:id="@+id/tab_switcher_overlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/washi_bg"
+        android:clickable="true"
+        android:focusable="true"
+        android:visibility="gone" />
+
+    <!-- Full-Page Washi Setup & Personalization Overlay -->
+    <FrameLayout
+        android:id="@+id/setup_overlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/washi_bg"
+        android:clickable="true"
+        android:focusable="true"
+        android:visibility="gone" />
+
+    <!-- Custom Washi Snackbar / Undo Banner (above both browser & tab switcher) -->
+    <LinearLayout
+        android:id="@+id/washi_banner"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:layout_marginHorizontal="14dp"
+        android:layout_marginBottom="68dp"
+        android:background="@drawable/bg_suggestions_card"
+        android:elevation="16dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="12dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/txt_banner_msg"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textColor="@color/washi_ink"
+            android:textSize="13.5sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/btn_banner_action"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:text="UNDO"
+            android:textColor="@color/washi_accent"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+    </LinearLayout>
+
+</FrameLayout>
