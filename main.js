@@ -1275,6 +1275,66 @@ if (!gotLock) {
     // =========================================================================
     // Tab Creation & Lifecycle
     // =========================================================================
+    function captureTabPreviewSafe(tab) {
+        if (IS_SMOKE_TEST || !tab || tab.isHibernated || !tab.view || tab.view.webContents.isDestroyed()) return;
+        tab.view.webContents.capturePage().then((img) => {
+            if (img && !img.isEmpty()) {
+                const resized = img.resize({ width: 260 });
+                tab.previewDataUrl = 'data:image/jpeg;base64,' + resized.toJPEG(64).toString('base64');
+            }
+        }).catch(() => {});
+    }
+
+    function hibernateTabById(tabId, win) {
+        const tab = tabs.get(tabId);
+        if (!tab || tab.isPinned || tab.isAudioPlaying || tab.isHibernated) return false;
+        if (win && getActiveTab(win)?.id === tabId) return false;
+        if (tab.view.webContents.isDestroyed()) return false;
+        const cur = tab.view.webContents.getURL() || tab.url || '';
+        if (!cur || cur.startsWith('file:') || cur === 'about:blank' || cur.startsWith('data:')) return false;
+        tab.hibernatedUrl = cur;
+        tab.isHibernated = true;
+        tab.isLoading = false;
+        tab.view.webContents.loadURL('about:blank').catch(() => {});
+        if (win && !win.isDestroyed()) syncTabsToWindow(win);
+        return true;
+    }
+
+    function autoGroupTabsForWindow(win) {
+        if (!win || win.isDestroyed()) return 0;
+        const eligible = getWindowTabs(win).filter((t) => !t.isPinned).map(serializeTab);
+        const clusters = nextgen.clusterTabsDeterministic(eligible);
+        let created = 0;
+        for (const c of clusters) {
+            if (c.tabIds.length < 1) continue;
+            const gid = `grp-${Date.now().toString(36)}-${created}`;
+            tabGroups.set(gid, { id: gid, name: c.name, color: c.color, collapsed: false });
+            for (const tid of c.tabIds) {
+                const t = tabs.get(tid);
+                if (t) t.groupId = gid;
+            }
+            created++;
+        }
+        syncTabsToWindow(win);
+        return created;
+    }
+
+    async function openWaybackSnapshot(rawUrl, win) {
+        const target = String(rawUrl || '').trim();
+        if (!target || !/^https?:\/\//i.test(target)) return { ok: false };
+        try {
+            const res = await fetch(`https://archive.org/wayback/available?url=${encodeURIComponent(target)}`);
+            const json = await res.json();
+            const snap = json?.archived_snapshots?.closest?.url;
+            createTab(snap || `https://web.archive.org/web/*/${target}`, false, win);
+            return { ok: true, url: snap || `https://web.archive.org/web/*/${target}` };
+        } catch (_e) {
+            const fallback = `https://web.archive.org/web/*/${target}`;
+            createTab(fallback, false, win);
+            return { ok: true, url: fallback };
+        }
+    }
+
     function createTab(initialUrl = null, isIncognito = false, targetWin = null) {
         const win = targetWin || primaryWindow;
         if (!win || win.isDestroyed()) return null;
@@ -3989,66 +4049,6 @@ if (!gotLock) {
         const tabPreviewPopups = new Map();
         let clipboardHistory = [];
         let lastClipboardText = '';
-
-        function captureTabPreviewSafe(tab) {
-            if (IS_SMOKE_TEST || !tab || tab.isHibernated || !tab.view || tab.view.webContents.isDestroyed()) return;
-            tab.view.webContents.capturePage().then((img) => {
-                if (img && !img.isEmpty()) {
-                    const resized = img.resize({ width: 260 });
-                    tab.previewDataUrl = 'data:image/jpeg;base64,' + resized.toJPEG(64).toString('base64');
-                }
-            }).catch(() => {});
-        }
-
-        function hibernateTabById(tabId, win) {
-            const tab = tabs.get(tabId);
-            if (!tab || tab.isPinned || tab.isAudioPlaying || tab.isHibernated) return false;
-            if (win && getActiveTab(win)?.id === tabId) return false;
-            if (tab.view.webContents.isDestroyed()) return false;
-            const cur = tab.view.webContents.getURL() || tab.url || '';
-            if (!cur || cur.startsWith('file:') || cur === 'about:blank' || cur.startsWith('data:')) return false;
-            tab.hibernatedUrl = cur;
-            tab.isHibernated = true;
-            tab.isLoading = false;
-            tab.view.webContents.loadURL('about:blank').catch(() => {});
-            if (win && !win.isDestroyed()) syncTabsToWindow(win);
-            return true;
-        }
-
-        function autoGroupTabsForWindow(win) {
-            if (!win || win.isDestroyed()) return 0;
-            const eligible = getWindowTabs(win).filter((t) => !t.isPinned).map(serializeTab);
-            const clusters = nextgen.clusterTabsDeterministic(eligible);
-            let created = 0;
-            for (const c of clusters) {
-                if (c.tabIds.length < 1) continue;
-                const gid = `grp-${Date.now().toString(36)}-${created}`;
-                tabGroups.set(gid, { id: gid, name: c.name, color: c.color, collapsed: false });
-                for (const tid of c.tabIds) {
-                    const t = tabs.get(tid);
-                    if (t) t.groupId = gid;
-                }
-                created++;
-            }
-            syncTabsToWindow(win);
-            return created;
-        }
-
-        async function openWaybackSnapshot(rawUrl, win) {
-            const target = String(rawUrl || '').trim();
-            if (!target || !/^https?:\/\//i.test(target)) return { ok: false };
-            try {
-                const res = await fetch(`https://archive.org/wayback/available?url=${encodeURIComponent(target)}`);
-                const json = await res.json();
-                const snap = json?.archived_snapshots?.closest?.url;
-                createTab(snap || `https://web.archive.org/web/*/${target}`, false, win);
-                return { ok: true, url: snap || `https://web.archive.org/web/*/${target}` };
-            } catch (_e) {
-                const fallback = `https://web.archive.org/web/*/${target}`;
-                createTab(fallback, false, win);
-                return { ok: true, url: fallback };
-            }
-        }
 
         async function ensureTabPreviewPopup(win) {
             if (!win || win.isDestroyed() || IS_SMOKE_TEST) return null;
