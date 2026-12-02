@@ -3,9 +3,29 @@
     <style name="Theme.PotatoBrowser" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/washi_accent</item>
         <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorSurface">@color/washi_surface</item>
+        <item name="colorOnSurface">@color/washi_ink</item>
         <item name="android:windowBackground">@color/washi_bg</item>
         <item name="android:statusBarColor">@color/washi_bg</item>
         <item name="android:navigationBarColor">@color/washi_surface</item>
+        <item name="android:windowLightStatusBar">true</item>
         <item name="android:textColor">@color/washi_ink</item>
+    </style>
+
+    <style name="Theme.PotatoBottomSheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.Potato.BottomSheet</item>
+    </style>
+
+    <style name="Widget.Potato.BottomSheet" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="backgroundTint">@color/washi_surface</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Potato.TopRounded</item>
+    </style>
+
+    <style name="ShapeAppearance.Potato.TopRounded" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">24dp</item>
+        <item name="cornerSizeTopRight">24dp</item>
+        <item name="cornerSizeBottomLeft">0dp</item>
+        <item name="cornerSizeBottomRight">0dp</item>
     </style>
 </resources>

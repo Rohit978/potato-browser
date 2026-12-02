@@ -162,26 +162,43 @@ object PotatoShields {
           }
           var art = document.querySelector('article, main, [role="main"]') || document.body;
           var paras = Array.from(art.querySelectorAll('h1,h2,h3,p,li,blockquote')).map(function(el){
-            return el.innerText.trim();
-          }).filter(function(t){ return t.length > 20; });
+            return { tag: el.tagName.toLowerCase(), txt: el.innerText.trim() };
+          }).filter(function(item){ return item.txt.length > 20; });
           var box = document.createElement('div');
           box.id = 'potato-reader-overlay';
-          box.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#F4EFE4;color:#1A1512;overflow-y:auto;padding:24px 20px 64px;font:17px/1.65 Georgia,serif;';
-          var closeBtn = document.createElement('button');
-          closeBtn.textContent = 'Close Reader ✕';
-          closeBtn.style.cssText = 'position:sticky;top:0;float:right;background:#E04819;color:#fff;border:none;border-radius:999px;padding:8px 14px;font:600 13px sans-serif;';
-          closeBtn.onclick = function(){ box.remove(); };
-          box.appendChild(closeBtn);
+          var fs = 18;
+          box.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#F5EFE4;color:#181310;overflow-y:auto;padding:18px 22px 72px;font-family:Georgia,serif;line-height:1.7;';
+          var bar = document.createElement('div');
+          bar.style.cssText = 'position:sticky;top:0;display:flex;gap:8px;align-items:center;justify-content:flex-end;padding:8px 0 14px;background:inherit;';
+          function mkBtn(lbl, fn) {
+            var b = document.createElement('button');
+            b.textContent = lbl;
+            b.style.cssText = 'border:1px solid rgba(128,128,128,0.28);background:transparent;color:inherit;border-radius:999px;padding:6px 12px;font:600 12.5px sans-serif;';
+            b.onclick = fn;
+            return b;
+          }
+          bar.appendChild(mkBtn('A-', function(){ fs = Math.max(14, fs - 2); content.style.fontSize = fs + 'px'; }));
+          bar.appendChild(mkBtn('A+', function(){ fs = Math.min(26, fs + 2); content.style.fontSize = fs + 'px'; }));
+          bar.appendChild(mkBtn('Paper', function(){ box.style.background='#F5EFE4'; box.style.color='#181310'; }));
+          bar.appendChild(mkBtn('Ink', function(){ box.style.background='#14110F'; box.style.color='#FAF4EC'; }));
+          var closeBtn = mkBtn('✕ Close', function(){ box.remove(); });
+          closeBtn.style.background = '#E04819'; closeBtn.style.color = '#fff'; closeBtn.style.border = 'none';
+          bar.appendChild(closeBtn);
+          box.appendChild(bar);
+          var content = document.createElement('div');
+          content.style.cssText = 'max-width:640px;margin:0 auto;font-size:18px;';
           var h1 = document.createElement('h1');
           h1.textContent = document.title;
-          h1.style.cssText = 'font:700 24px/1.3 sans-serif;margin:0 0 18px;clear:both;';
-          box.appendChild(h1);
-          paras.forEach(function(t){
-            var p = document.createElement('p');
-            p.textContent = t;
-            p.style.margin = '0 0 14px';
-            box.appendChild(p);
+          h1.style.cssText = 'font:700 25px/1.3 sans-serif;margin:8px 0 20px;';
+          content.appendChild(h1);
+          paras.forEach(function(item){
+            var el = document.createElement(item.tag === 'h2' || item.tag === 'h3' ? 'h2' : 'p');
+            el.textContent = item.txt;
+            el.style.margin = item.tag === 'h2' || item.tag === 'h3' ? '22px 0 10px' : '0 0 15px';
+            if (el.tagName === 'H2') el.style.font = '700 19px/1.35 sans-serif';
+            content.appendChild(el);
           });
+          box.appendChild(content);
           document.body.appendChild(box);
           return 'ON';
         })();

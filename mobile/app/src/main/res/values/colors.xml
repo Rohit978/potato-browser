@@ -1,10 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="washi_bg">#F4EFE4</color>
-    <color name="washi_surface">#FBF8F1</color>
-    <color name="washi_ink">#1A1512</color>
-    <color name="washi_muted">#6B5F54</color>
-    <color name="washi_border">#221A1512</color>
+    <color name="washi_bg">#F5EFE4</color>
+    <color name="washi_surface">#FCF9F2</color>
+    <color name="washi_surface_alt">#EDE4D3</color>
+    <color name="washi_ink">#181310</color>
+    <color name="washi_muted">#726559</color>
+    <color name="washi_border">#1F181310</color>
     <color name="washi_accent">#E04819</color>
-    <color name="washi_shield">#1B7A46</color>
+    <color name="washi_accent_soft">#1CE04819</color>
+    <color name="washi_shield">#178048</color>
+    <color name="washi_shield_soft">#1A178048</color>
+    <color name="private_bg">#161320</color>
+    <color name="private_surface">#221E32</color>
+    <color name="private_ink">#F4F0FF</color>
+    <color name="private_muted">#A69CC4</color>
+    <color name="private_accent">#A78BFA</color>
 </resources>
