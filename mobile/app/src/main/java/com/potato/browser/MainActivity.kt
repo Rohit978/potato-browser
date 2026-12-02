@@ -26,21 +26,28 @@ import android.os.Looper
 import android.os.Message
 import android.provider.Settings
 import android.text.Editable
+import android.text.TextUtils
 import android.text.TextWatcher
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.DecelerateInterpolator
 import android.view.inputmethod.EditorInfo
 import android.webkit.*
 import android.widget.*
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.DrawableRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 
@@ -56,7 +63,7 @@ data class BrowserTab(
 )
 
 data class SuggestionItem(
-    val badge: String,
+    @DrawableRes val iconRes: Int,
     val title: String,
     val subtitle: String,
     val actionValue: String,
@@ -66,6 +73,7 @@ data class SuggestionItem(
 class MainActivity : AppCompatActivity() {
 
     private lateinit var storage: BrowserStorage
+    private lateinit var rootLayout: FrameLayout
     private lateinit var mainBrowserLayout: LinearLayout
     private lateinit var topBar: LinearLayout
     private lateinit var bottomBar: LinearLayout
@@ -88,6 +96,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var suggestionsList: ListView
     private lateinit var findBar: LinearLayout
     private lateinit var findInput: EditText
+    private lateinit var swipeRefresh: SwipeRefreshLayout
     private lateinit var webContainer: FrameLayout
     private lateinit var tabSwitcherOverlay: FrameLayout
     private lateinit var setupOverlay: FrameLayout
@@ -102,6 +111,7 @@ class MainActivity : AppCompatActivity() {
     private var sessionBlocked = 0
     private var fullscreenView: View? = null
     private var fullscreenCallback: WebChromeClient.CustomViewCallback? = null
+    private var fileUploadCallback: ValueCallback<Array<Uri>>? = null
     private val aiExecutor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
     private var hideBannerRunnable: Runnable? = null
@@ -113,7 +123,7 @@ class MainActivity : AppCompatActivity() {
             if (granted) {
                 storage.notificationsEnabled = true
                 sendBrowserNotification("POTATO Browser", "Notifications are active for downloads and browser alerts.")
-                showWashiBanner("Notifications allowed ✓")
+                showWashiBanner("Notifications allowed")
             } else {
                 showWashiBanner("Notification permission declined")
             }
@@ -125,13 +135,24 @@ class MainActivity : AppCompatActivity() {
             if (setupOverlay.visibility == View.VISIBLE) openSetupPage()
         }
 
+    private val fileChooserLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+            val cb = fileUploadCallback
+            fileUploadCallback = null
+            if (cb != null) {
+                cb.onReceiveValue(if (uris.isNullOrEmpty()) null else uris.toTypedArray())
+            }
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         storage = BrowserStorage(this)
         applyThemeMode(storage.themeMode)
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         setContentView(R.layout.activity_main)
         createNotificationChannel()
 
+        rootLayout = findViewById(R.id.root_layout)
         mainBrowserLayout = findViewById(R.id.main_browser_layout)
         topBar = findViewById(R.id.top_bar)
         bottomBar = findViewById(R.id.bottom_bar)
@@ -154,6 +175,7 @@ class MainActivity : AppCompatActivity() {
         suggestionsList = findViewById(R.id.omnibar_suggestions)
         findBar = findViewById(R.id.find_bar)
         findInput = findViewById(R.id.find_input)
+        swipeRefresh = findViewById(R.id.swipe_refresh)
         webContainer = findViewById(R.id.webview_container)
         tabSwitcherOverlay = findViewById(R.id.tab_switcher_overlay)
         setupOverlay = findViewById(R.id.setup_overlay)
@@ -161,6 +183,8 @@ class MainActivity : AppCompatActivity() {
         txtBannerMsg = findViewById(R.id.txt_banner_msg)
         btnBannerAction = findViewById(R.id.btn_banner_action)
 
+        setupWindowInsets()
+        setupSwipeRefresh()
         setupToolbarActions()
         setupOmnibar()
         setupFindBar()
@@ -222,6 +246,33 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun setupWindowInsets() {
+        ViewCompat.setOnApplyWindowInsetsListener(rootLayout) { v, windowInsets ->
+            val bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime())
+            val bottomPad = maxOf(bars.bottom, ime.bottom)
+            v.setPadding(bars.left, bars.top, bars.right, bottomPad)
+            windowInsets
+        }
+    }
+
+    private fun setupSwipeRefresh() {
+        swipeRefresh.setColorSchemeColors(ContextCompat.getColor(this, R.color.washi_accent))
+        swipeRefresh.setProgressBackgroundColorSchemeColor(ContextCompat.getColor(this, R.color.washi_surface))
+        swipeRefresh.setOnChildScrollUpCallback { _, _ ->
+            val cur = activeTab()
+            cur == null || cur.url == "about:newtab" || cur.webView.scrollY > 0
+        }
+        swipeRefresh.setOnRefreshListener {
+            val cur = activeTab()
+            if (cur != null && cur.url != "about:newtab") {
+                cur.webView.reload()
+            } else {
+                swipeRefresh.isRefreshing = false
+            }
+        }
+    }
+
     private fun applyThemeMode(mode: String) {
         val flag = when (mode) {
             "light" -> AppCompatDelegate.MODE_NIGHT_NO
@@ -232,23 +283,22 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun applyOmnibarPosition() {
-        val parent = mainBrowserLayout
-        val contentStack = webContainer.parent as View
-        parent.removeAllViews()
+        val contentStack = findViewById<View>(R.id.content_stack)
+        mainBrowserLayout.removeAllViews()
         if (storage.bottomOmnibar) {
-            parent.addView(findBar)
-            parent.addView(contentStack)
-            parent.addView(progressBar)
-            parent.addView(bottomDivider)
-            parent.addView(topBar)
-            parent.addView(bottomBar)
+            mainBrowserLayout.addView(findBar)
+            mainBrowserLayout.addView(contentStack)
+            mainBrowserLayout.addView(progressBar)
+            mainBrowserLayout.addView(bottomDivider)
+            mainBrowserLayout.addView(topBar)
+            mainBrowserLayout.addView(bottomBar)
         } else {
-            parent.addView(topBar)
-            parent.addView(progressBar)
-            parent.addView(findBar)
-            parent.addView(contentStack)
-            parent.addView(bottomDivider)
-            parent.addView(bottomBar)
+            mainBrowserLayout.addView(topBar)
+            mainBrowserLayout.addView(progressBar)
+            mainBrowserLayout.addView(findBar)
+            mainBrowserLayout.addView(contentStack)
+            mainBrowserLayout.addView(bottomDivider)
+            mainBrowserLayout.addView(bottomBar)
         }
         (suggestionsCard.layoutParams as? FrameLayout.LayoutParams)?.let {
             it.gravity = if (storage.bottomOmnibar) Gravity.BOTTOM else Gravity.TOP
@@ -285,23 +335,21 @@ class MainActivity : AppCompatActivity() {
             if (!isNotificationGranted()) {
                 notificationPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             } else {
-                sendBrowserNotification("POTATO Browser", "Browser notifications are enabled ✓")
-                showWashiBanner("Notifications already enabled ✓")
+                sendBrowserNotification("POTATO Browser", "Browser notifications are enabled")
+                showWashiBanner("Notifications already enabled")
             }
         } else {
-            sendBrowserNotification("POTATO Browser", "Browser notifications are enabled ✓")
-            showWashiBanner("Notifications enabled ✓")
+            sendBrowserNotification("POTATO Browser", "Browser notifications are enabled")
+            showWashiBanner("Notifications enabled")
         }
     }
 
     private fun isDefaultBrowser(): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val rm = getSystemService(RoleManager::class.java)
-            rm?.isRoleHeld(RoleManager.ROLE_BROWSER) == true
+            getSystemService(RoleManager::class.java)?.isRoleHeld(RoleManager.ROLE_BROWSER) == true
         } else {
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com"))
-            val res = packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
-            res?.activityInfo?.packageName == packageName
+            packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName == packageName
         }
     }
 
@@ -324,12 +372,7 @@ class MainActivity : AppCompatActivity() {
         if (!storage.notificationsEnabled || !isNotificationGranted()) return
         try {
             val tapIntent = Intent(this, MainActivity::class.java)
-            val pi = PendingIntent.getActivity(
-                this,
-                0,
-                tapIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
+            val pi = PendingIntent.getActivity(this, 0, tapIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             val notif = NotificationCompat.Builder(this, "potato_alerts")
                 .setSmallIcon(R.drawable.ic_sparkle)
                 .setContentTitle(title)
@@ -359,7 +402,7 @@ class MainActivity : AppCompatActivity() {
                 activeTab()?.let {
                     if (it.url == "about:newtab") loadInActiveTab("about:newtab")
                 }
-                showWashiBanner("Preferences saved ✓")
+                showWashiBanner("Preferences saved")
             }
         )
     }
@@ -381,7 +424,19 @@ class MainActivity : AppCompatActivity() {
             btnBannerAction.setOnClickListener(null)
         }
         washiBanner.visibility = View.VISIBLE
-        val r = Runnable { washiBanner.visibility = View.GONE }
+        washiBanner.alpha = 0f
+        washiBanner.translationY = 24f
+        washiBanner.animate()
+            .alpha(1f)
+            .translationY(0f)
+            .setDuration(180L)
+            .setInterpolator(DecelerateInterpolator())
+            .start()
+        val r = Runnable {
+            washiBanner.animate().alpha(0f).translationY(16f).setDuration(140L).withEndAction {
+                washiBanner.visibility = View.GONE
+            }.start()
+        }
         hideBannerRunnable = r
         mainHandler.postDelayed(r, 3200L)
     }
@@ -546,23 +601,23 @@ class MainActivity : AppCompatActivity() {
 
         if (q.isNotEmpty() && !q.startsWith("http", true)) {
             OmnibarEngine.evaluateInstant(q)?.let {
-                list.add(SuggestionItem("⚡", it.label, "Tap to copy result", "COPY:${it.copyValue}"))
+                list.add(SuggestionItem(R.drawable.ic_sparkle, it.label, "Tap to copy result", "COPY:${it.copyValue}"))
             }
-            list.add(SuggestionItem("🔎", "Search \"$q\"", "Using ${storage.searchEngine.replaceFirstChar { ch -> ch.uppercase() }}", q))
+            list.add(SuggestionItem(R.drawable.ic_find, "Search \"$q\"", "Using ${storage.searchEngine.replaceFirstChar { ch -> ch.uppercase() }}", q))
         }
 
         storage.getSearchCache()
             .filter { lower.isEmpty() || it.query.lowercase().contains(lower) }
             .take(5)
             .forEach {
-                list.add(SuggestionItem("↺", it.query, "Cached · used ${it.count}x", it.query, removableQuery = it.query))
+                list.add(SuggestionItem(R.drawable.ic_history, it.query, "Recent · ${it.count}x", it.query, removableQuery = it.query))
             }
 
         storage.getBookmarks()
             .filter { lower.isEmpty() || it.title.lowercase().contains(lower) || it.url.lowercase().contains(lower) }
             .take(3)
             .forEach {
-                list.add(SuggestionItem("★", it.title, PotatoShields.extractDomain(it.url), it.url))
+                list.add(SuggestionItem(R.drawable.ic_bookmark_filled, it.title, PotatoShields.extractDomain(it.url), it.url))
             }
 
         suggestionItems = list
@@ -575,10 +630,10 @@ class MainActivity : AppCompatActivity() {
             override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
                 val view = convertView ?: LayoutInflater.from(context).inflate(R.layout.item_suggestion, parent, false)
                 val item = getItem(position)!!
-                view.findViewById<TextView>(R.id.txt_sugg_badge).text = item.badge
+                view.findViewById<ImageView>(R.id.iv_sugg_icon).setImageResource(item.iconRes)
                 view.findViewById<TextView>(R.id.txt_sugg_title).text = item.title
                 view.findViewById<TextView>(R.id.txt_sugg_sub).text = item.subtitle
-                val rm = view.findViewById<TextView>(R.id.btn_sugg_remove)
+                val rm = view.findViewById<ImageButton>(R.id.btn_sugg_remove)
                 if (item.removableQuery != null) {
                     rm.visibility = View.VISIBLE
                     rm.setOnClickListener {
@@ -619,6 +674,25 @@ class MainActivity : AppCompatActivity() {
         activeTab()?.webView?.clearMatches()
     }
 
+    private fun buildOfflineErrorHtml(failedUrl: String, reason: String): String {
+        val safeUrl = TextUtils.htmlEncode(failedUrl)
+        val safeReason = TextUtils.htmlEncode(reason)
+        return """
+            <!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
+            <style>
+              body{margin:0;min-height:80vh;padding:28px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;font-family:-apple-system,sans-serif;background:#F5EFE4;color:#181310;}
+              @media(prefers-color-scheme:dark){body{background:#12100E;color:#FAF4EC;}}
+              h2{font-family:Georgia,serif;margin:0 0 8px;font-size:22px;}
+              p{opacity:0.65;font-size:13px;max-width:320px;word-break:break-word;margin:0 0 22px;}
+              button{background:#E04819;color:#fff;border:none;border-radius:999px;padding:11px 22px;font-size:13.5px;font-weight:700;}
+            </style></head><body>
+              <h2>Unable to reach page</h2>
+              <p>$safeUrl<br>$safeReason</p>
+              <button onclick="PotatoMobile.reloadCurrent()">Try Again</button>
+            </body></html>
+        """.trimIndent()
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     private fun createConfiguredWebView(isIncognito: Boolean): WebView {
         val wv = WebView(this)
@@ -651,6 +725,33 @@ class MainActivity : AppCompatActivity() {
         } else {
             CookieManager.getInstance().setAcceptCookie(true)
             CookieManager.getInstance().setAcceptThirdPartyCookies(wv, false)
+        }
+
+        // Long-press Link Context Sheet (Mobile Chrome/Edge behavior)
+        wv.setOnLongClickListener {
+            val hit = wv.hitTestResult
+            val extra = hit.extra
+            if (!extra.isNullOrBlank() && (extra.startsWith("http://") || extra.startsWith("https://")) &&
+                (hit.type == WebView.HitTestResult.SRC_ANCHOR_TYPE || hit.type == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE)
+            ) {
+                BrowserSheets.showLinkContextSheet(
+                    ctx = this,
+                    url = extra,
+                    onNewTab = { priv -> openNewTab(extra, priv) },
+                    onCopy = {
+                        copyToClipboard(extra)
+                        showWashiBanner("Link copied")
+                    },
+                    onShare = {
+                        val send = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, extra)
+                        }
+                        startActivity(Intent.createChooser(send, "Share link"))
+                    }
+                )
+                true
+            } else false
         }
 
         wv.setDownloadListener { url, userAgent, contentDisposition, mimetype, _ ->
@@ -725,6 +826,7 @@ class MainActivity : AppCompatActivity() {
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
+                swipeRefresh.isRefreshing = false
                 val t = tabs.firstOrNull { it.webView == wv } ?: return
                 if (t.url != "about:newtab") {
                     t.title = wv.title?.ifBlank { t.url } ?: t.url
@@ -739,6 +841,21 @@ class MainActivity : AppCompatActivity() {
                 }
                 if (activeTab() == t) updateToolbarUi()
                 captureTabThumbnail(t)
+            }
+
+            override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
+                if (request?.isForMainFrame == true) {
+                    swipeRefresh.isRefreshing = false
+                    val failedUrl = request.url?.toString().orEmpty()
+                    val desc = error?.description?.toString().orEmpty()
+                    wv.loadDataWithBaseURL(
+                        "https://potato.internal/error",
+                        buildOfflineErrorHtml(failedUrl, desc),
+                        "text/html",
+                        "utf-8",
+                        null
+                    )
+                }
             }
         }
 
@@ -779,6 +896,31 @@ class MainActivity : AppCompatActivity() {
                 return false
             }
 
+            override fun onShowFileChooser(
+                webView: WebView?,
+                filePathCallback: ValueCallback<Array<Uri>>?,
+                fileChooserParams: FileChooserParams?
+            ): Boolean {
+                fileUploadCallback?.onReceiveValue(null)
+                fileUploadCallback = filePathCallback
+                return try {
+                    val mimes = fileChooserParams?.acceptTypes?.filter { it.isNotBlank() }?.toTypedArray()
+                    fileChooserLauncher.launch(if (mimes.isNullOrEmpty()) arrayOf("*/*") else mimes)
+                    true
+                } catch (_: Exception) {
+                    fileUploadCallback = null
+                    false
+                }
+            }
+
+            override fun onGeolocationPermissionsShowPrompt(origin: String?, callback: GeolocationPermissions.Callback?) {
+                if (origin == null || callback == null) return
+                val host = PotatoShields.extractDomain(origin)
+                showWashiBanner("${host.ifBlank { origin }} wants location", "ALLOW") {
+                    callback.invoke(origin, true, false)
+                }
+            }
+
             override fun onPermissionRequest(request: PermissionRequest?) {
                 if (request == null) return
                 val host = PotatoShields.extractDomain(request.origin?.toString())
@@ -813,6 +955,14 @@ class MainActivity : AppCompatActivity() {
             fun deleteCachedSearch(q: String) {
                 runOnUiThread { storage.deleteSearch(q) }
             }
+
+            @JavascriptInterface
+            fun reloadCurrent() {
+                runOnUiThread {
+                    val cur = activeTab() ?: return@runOnUiThread
+                    if (cur.url.startsWith("http")) cur.webView.loadUrl(cur.url) else loadInActiveTab("about:newtab")
+                }
+            }
         }, "PotatoMobile")
 
         return wv
@@ -836,6 +986,7 @@ class MainActivity : AppCompatActivity() {
         webContainer.removeAllViews()
         val tab = tabs[index]
         webContainer.addView(tab.webView)
+        swipeRefresh.isRefreshing = false
         updateToolbarUi()
     }
 
@@ -905,7 +1056,7 @@ class MainActivity : AppCompatActivity() {
         btnBack.alpha = if (btnBack.isEnabled) 1f else 0.30f
         btnForward.isEnabled = tab.webView.canGoForward()
         btnForward.alpha = if (btnForward.isEnabled) 1f else 0.30f
-        txtTabCount.text = if (tab.isIncognito) "🕵" else "${tabs.size}"
+        txtTabCount.text = if (tab.isIncognito) "P" else "${tabs.size}"
 
         val curDomain = PotatoShields.extractDomain(tab.url)
         val up = storage.shieldsEnabled && curDomain !in storage.getAllowlistedDomains()
@@ -964,7 +1115,7 @@ class MainActivity : AppCompatActivity() {
             "reload" to { tab.webView.reload() },
             "bookmark" to {
                 val added = storage.toggleBookmark(tab.title, tab.url)
-                showWashiBanner(if (added) "Bookmarked ★" else "Bookmark removed")
+                showWashiBanner(if (added) "Bookmark saved" else "Bookmark removed")
             },
             "newtab" to { openNewTab("about:newtab", false) },
             "private" to { openNewTab("about:newtab", true) },

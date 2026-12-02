@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:gravity="center_vertical"
@@ -8,15 +9,20 @@
     android:paddingHorizontal="14dp"
     android:paddingVertical="8dp">
 
-    <TextView
-        android:id="@+id/txt_sugg_badge"
-        android:layout_width="30dp"
-        android:layout_height="30dp"
-        android:background="@drawable/bg_pill_accent"
-        android:gravity="center"
-        android:text="🔎"
-        android:textColor="@color/washi_accent"
-        android:textSize="13sp" />
+    <FrameLayout
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:background="@drawable/bg_pill_accent">
+
+        <ImageView
+            android:id="@+id/iv_sugg_icon"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:layout_gravity="center"
+            android:contentDescription="Suggestion"
+            android:src="@drawable/ic_find"
+            app:tint="@color/washi_accent" />
+    </FrameLayout>
 
     <LinearLayout
         android:layout_width="0dp"
@@ -45,13 +51,15 @@
             android:textSize="11.5sp" />
     </LinearLayout>
 
-    <TextView
+    <ImageButton
         android:id="@+id/btn_sugg_remove"
         android:layout_width="32dp"
         android:layout_height="32dp"
-        android:gravity="center"
-        android:text="✕"
-        android:textColor="@color/washi_muted"
-        android:textSize="14sp"
-        android:visibility="gone" />
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="Remove search"
+        android:padding="7dp"
+        android:scaleType="centerInside"
+        android:src="@drawable/ic_close"
+        android:visibility="gone"
+        app:tint="@color/washi_muted" />
 </LinearLayout>
