@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="paper">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Omnibar Suggestions</title>
+    <style>
+        :root, [data-theme="paper"] {
+            --bg: #fdfbf7;
+            --bg-hover: rgba(224, 72, 25, 0.11);
+            --border: rgba(26, 21, 18, 0.18);
+            --text: #1a1512;
+            --sub: #5c5046;
+            --accent: #e04819;
+            --badge-bg: #ebe4d5;
+        }
+        [data-theme="paper-dark"] {
+            --bg: #241f1b;
+            --bg-hover: rgba(232, 86, 42, 0.18);
+            --border: rgba(250, 244, 236, 0.16);
+            --text: #faf4ec;
+            --sub: #c2b6a8;
+            --accent: #e8562a;
+            --badge-bg: #2e2722;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body {
+            background: transparent;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            color: var(--text);
+            user-select: none;
+        }
+        .card {
+            margin: 2px 6px 8px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48);
+            padding: 5px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 7px 10px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .row.selected, .row:hover {
+            background: var(--bg-hover);
+        }
+        .kind-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent);
+            flex-shrink: 0;
+        }
+        .row-body {
+            flex: 1;
+            min-width: 0;
+        }
+        .row-title {
+            font-size: 12.5px;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .row-sub {
+            font-size: 11px;
+            color: var(--sub);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .badge {
+            font-size: 10px;
+            font-weight: 600;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: var(--badge-bg);
+            color: var(--sub);
+            flex-shrink: 0;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="card" class="card"></div>
+
+    <script>
+        (function () {
+            const card = document.getElementById('card');
+            let items = [];
+            let selectedIdx = 0;
+
+            function render() {
+                card.innerHTML = '';
+                items.forEach((it, idx) => {
+                    const row = document.createElement('div');
+                    row.className = 'row' + (idx === selectedIdx ? ' selected' : '');
+
+                    const dot = document.createElement('span');
+                    dot.className = 'kind-dot';
+                    row.appendChild(dot);
+
+                    const body = document.createElement('div');
+                    body.className = 'row-body';
+                    const t = document.createElement('div');
+                    t.className = 'row-title';
+                    t.textContent = it.title || it.value || '';
+                    const s = document.createElement('div');
+                    s.className = 'row-sub';
+                    s.textContent = it.sub || '';
+                    body.appendChild(t);
+                    body.appendChild(s);
+                    row.appendChild(body);
+
+                    const badge = document.createElement('span');
+                    badge.className = 'badge';
+                    badge.textContent = it.badge || '';
+                    row.appendChild(badge);
+
+                    row.addEventListener('mouseenter', () => {
+                        selectedIdx = idx;
+                        Array.from(card.children).forEach((el, i) => el.classList.toggle('selected', i === idx));
+                    });
+                    row.addEventListener('mousedown', (e) => {
+                        e.preventDefault();
+                        window.potato?.selectOmnibarItem?.(it);
+                    });
+
+                    card.appendChild(row);
+                });
+            }
+
+            window.potato?.onOmnibarPopupData?.((payload) => {
+                if (payload?.theme) {
+                    document.documentElement.setAttribute('data-theme', payload.theme);
+                }
+                items = Array.isArray(payload?.items) ? payload.items : [];
+                selectedIdx = 0;
+                render();
+            });
+
+            window.potato?.onOmnibarPopupMove?.((delta) => {
+                if (items.length === 0) return;
+                selectedIdx = (selectedIdx + delta + items.length) % items.length;
+                Array.from(card.children).forEach((el, i) => el.classList.toggle('selected', i === selectedIdx));
+            });
+
+            window.__getSelectedOmnibarItem = () => items[selectedIdx] || null;
+        })();
+    </script>
+</body>
+
+</html>

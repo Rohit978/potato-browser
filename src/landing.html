@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>POTATO Landing Page</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=Outfit:wght@400;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="landing.css">
+    <script src="lucide.min.js"></script>
+</head>
+
+<body>
+    <div id="landing-container">
+        <!-- Background Layers -->
+        <div class="potato-overlay"></div>
+        <canvas id="sakura-canvas"></canvas>
+
+        <nav class="top-nav glass-nav">
+            <div class="nav-logo">
+                <span class="logo-icon"><i data-lucide="layout-grid"></i></span>
+                <span class="logo-text">POTATO</span>
+            </div>
+            <div class="nav-actions">
+                <button id="settings-btn" class="icon-btn glass" title="Settings">
+                    <span><i data-lucide="settings"></i></span>
+                </button>
+                <button id="nav-sign-in-btn" class="sign-in-nav-btn glass">
+                    <span>Sign In</span>
+                </button>
+            </div>
+        </nav>
+
+        <main class="hero-section">
+            <div class="hero-content">
+                <h1 class="glow-text">The Web, <span class="highlight">Mashed</span> Perfectly.</h1>
+                <p class="tagline">Experience ultra-smooth browsing with the power of TESS AI.</p>
+
+                <div class="hero-cta">
+                    <button id="start-potato-btn" class="primary-potato-btn">
+                        <span>Get Started</span>
+                        <span class="btn-arrow"><i data-lucide="arrow-right"></i></span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- TESS Voice Visualizer -->
+            <div class="voice-container">
+                <div class="waveform">
+                    <div class="bar"></div>
+                    <div class="bar"></div>
+                    <div class="bar"></div>
+                    <div class="bar"></div>
+                    <div class="bar"></div>
+                </div>
+                <span class="voice-hint">TESS is listening...</span>
+            </div>
+
+            <div class="widgets-container">
+                <!-- Time & Date Widget -->
+                <div class="widget glass-widget time-widget">
+                    <div class="widget-header">
+                        <span class="widget-icon"><i data-lucide="clock"></i></span>
+                        <h4>System Time</h4>
+                    </div>
+                    <div class="time-display">
+                        <div id="current-time" class="big-time">00:00:00</div>
+                        <div id="current-date" class="sub-date">Monday, Jan 1</div>
+                    </div>
+                </div>
+
+                <!-- TESS AI Widget -->
+                <div class="widget glass-widget tess-ai">
+                    <div class="widget-header">
+                        <div class="tess-indicator">
+                            <div class="tess-core"></div>
+                            <div class="tess-ring"></div>
+                        </div>
+                        <h4>TESS <span class="ai-status">Online</span></h4>
+                    </div>
+                    <div class="tess-search-container">
+                        <input type="text" placeholder="Ask TESS anything..." class="tess-input">
+                        <button class="tess-btn">
+                            <span class="tess-icon"><i data-lucide="sparkles"></i></span>
+                        </button>
+                    </div>
+                    <div class="personality-selector">
+                        <button class="mode-btn active" data-mode="balanced">Balanced</button>
+                        <button class="mode-btn" data-mode="precise">Precise</button>
+                        <button class="mode-btn" data-mode="creative">Creative</button>
+                    </div>
+                </div>
+
+                <!-- System Performance Widget -->
+                <div class="widget glass-widget system-performance">
+                    <div class="widget-header">
+                        <span class="widget-icon"><i data-lucide="activity"></i></span>
+                        <h4>System Health</h4>
+                    </div>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <span class="stat-value" id="cpu-load">0%</span>
+                            <span class="stat-label">CPU</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-value" id="ram-usage">0%</span>
+                            <span class="stat-label">RAM</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- NEW: Daily Potato Fact Widget -->
+                <div class="widget glass-widget potato-fact-widget">
+                    <div class="widget-header">
+                        <span class="widget-icon"><i data-lucide="lightbulb"></i></span>
+                        <h4>Daily Potato Fact</h4>
+                    </div>
+                    <div class="fact-content">
+                        <p id="daily-fact">Did you know? Potatoes were the first food to be grown in space (1995)!</p>
+                        <button id="new-fact-btn" class="icon-btn-small" title="New Fact"><i
+                                data-lucide="refresh-cw"></i></button>
+                    </div>
+                </div>
+
+                <!-- TESS Insider Widget -->
+                <div class="widget glass-widget tess-insider">
+                    <div class="widget-header">
+                        <span class="widget-icon"><i data-lucide="message-square"></i></span>
+                        <h4>TESS Insider</h4>
+                    </div>
+                    <div id="gossip-content" class="gossip-text">
+                        Loading whispers...
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Settings Modal -->
+        <div id="settings-modal" class="modal-overlay">
+            <div class="settings-card glass-frosted">
+                <div class="modal-header">
+                    <h3>Browser Settings</h3>
+                    <button id="close-settings" class="close-btn">×</button>
+                </div>
+                <div class="settings-content">
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <span class="setting-label">Sakura Petals</span>
+                            <span class="setting-desc">Enable cherry blossom animation</span>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="sakura-toggle" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="sakura.js"></script>
+    <script src="landing.js"></script>
+    <script>
+        // Initialize Icons
+        lucide.createIcons();
+
+        // Sakura Init
+        if (window.sakuraControl) {
+            const toggle = document.getElementById('sakura-toggle');
+            if (toggle) {
+                toggle.checked = window.sakuraControl.status();
+                toggle.onchange = (e) => {
+                    if (e.target.checked) window.sakuraControl.enable();
+                    else window.sakuraControl.disable();
+                };
+            }
+        }
+    </script>
+</body>
+
+</html>

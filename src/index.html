@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="paper">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>POTATO Browser</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="index.css">
+    <script src="lucide.min.js"></script>
+</head>
+
+<body>
+    <div id="browser-shell">
+        <!-- Row 1: Integrated Tab Strip + Window Controls (38px) -->
+        <header id="tab-strip">
+            <div class="brand-pill" id="brand-home-btn" title="POTATO Browser · AI-First">
+                <span class="brand-dot"></span>
+                <span class="brand-label">POTATO</span>
+                <span id="incognito-pill" class="incognito-pill hidden">Private</span>
+            </div>
+
+            <button id="spaces-btn" class="strip-space-pill" type="button" title="Switch Workspace / Space">
+                <span id="spaces-dot" class="space-dot"></span>
+                <span id="spaces-label">Main</span>
+            </button>
+
+            <div id="tabs-container" role="tablist" aria-label="Open tabs"></div>
+
+            <button id="new-tab-btn" class="strip-icon-btn" title="New Tab (Ctrl+T)">
+                <i data-lucide="plus"></i>
+            </button>
+
+            <div class="drag-spacer"></div>
+
+            <div class="window-controls">
+                <button id="win-min-btn" class="win-btn" title="Minimize">
+                    <i data-lucide="minus"></i>
+                </button>
+                <button id="win-max-btn" class="win-btn" title="Maximize">
+                    <i data-lucide="square"></i>
+                </button>
+                <button id="win-close-btn" class="win-btn close" title="Close">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Row 2: Navigation + Dia Unified Omnibar + Shields + AI Toggle (42px) -->
+        <nav id="toolbar">
+            <div class="nav-cluster">
+                <button id="back-btn" class="tool-btn" title="Back (Alt+Left)" disabled>
+                    <i data-lucide="arrow-left"></i>
+                </button>
+                <button id="forward-btn" class="tool-btn" title="Forward (Alt+Right)" disabled>
+                    <i data-lucide="arrow-right"></i>
+                </button>
+                <button id="reload-btn" class="tool-btn" title="Reload (Ctrl+R)">
+                    <i data-lucide="rotate-cw"></i>
+                </button>
+                <button id="home-btn" class="tool-btn" title="New Tab Start">
+                    <i data-lucide="compass"></i>
+                </button>
+            </div>
+
+            <!-- Dia Unified Omnibar -->
+            <div id="omnibar" class="omnibar">
+                <button id="shields-btn" class="shields-pill" title="Potato Shields (Ad & Tracker Protection)">
+                    <i data-lucide="shield-check" class="shields-icon"></i>
+                    <span id="shields-badge">0</span>
+                </button>
+
+                <button id="security-indicator" class="security-icon security-btn" title="Site Info &amp; Permissions" type="button">
+                    <i data-lucide="sparkles"></i>
+                </button>
+
+                <span id="omnibar-ai-tag" class="omnibar-ai-tag hidden">✦ Ask TESS</span>
+
+                <input
+                    type="text"
+                    id="url-input"
+                    placeholder="Search, enter URL, or press Tab to ask TESS (@tab, @tabs)..."
+                    autocomplete="off"
+                    spellcheck="false"
+                >
+
+                <div class="omnibar-right">
+                    <button id="omnibar-ask-btn" class="omnibar-mode-btn" title="Switch to Ask TESS AI (Tab)">
+                        <i data-lucide="sparkles"></i>
+                        <span id="omnibar-mode-label">Ask TESS</span>
+                    </button>
+                    <button id="omnibar-key-btn" class="omnibar-icon-btn key-active hidden" title="Saved login available — click to autofill">
+                        <i data-lucide="key-round"></i>
+                    </button>
+                    <button id="zoom-pill-btn" class="zoom-pill hidden" title="Page zoom (Click to reset · Ctrl+0)">100%</button>
+                    <button id="reader-mode-btn" class="omnibar-icon-btn" title="Reader Mode (Distraction-free)">
+                        <i data-lucide="book-open"></i>
+                    </button>
+                    <button id="translate-btn" class="omnibar-icon-btn" title="Translate Page">
+                        <i data-lucide="languages"></i>
+                    </button>
+                    <button id="bookmark-btn" class="omnibar-icon-btn" title="Bookmark this page (Ctrl+D)">
+                        <i data-lucide="star"></i>
+                    </button>
+                    <button id="qr-page-btn" class="omnibar-icon-btn" title="Share Page via QR Code">
+                        <i data-lucide="qr-code"></i>
+                    </button>
+                    <button id="split-view-btn" class="omnibar-icon-btn" title="Split View">
+                        <i data-lucide="columns-2"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="actions-cluster">
+                <button id="focus-studio-btn" class="tool-btn" title="Focus Soundscapes &amp; Pomodoro Timer">
+                    <i data-lucide="headphones"></i>
+                </button>
+                <button id="devtools-hub-btn" class="tool-btn" title="Developer Swiss-Army Toolbox (Ctrl+Shift+E)">
+                    <i data-lucide="wrench"></i>
+                </button>
+                <button id="media-hub-btn" class="tool-btn" title="Media &amp; Picture-in-Picture">
+                    <i data-lucide="play-circle"></i>
+                </button>
+                <button id="capture-btn" class="tool-btn" title="Web Capture Screenshot (Ctrl+Shift+S)">
+                    <i data-lucide="camera"></i>
+                </button>
+                <button id="palette-btn" class="tool-btn" title="Command Bar (Ctrl+K)">
+                    <i data-lucide="command"></i>
+                </button>
+                <button id="downloads-btn" class="tool-btn" title="Downloads (Ctrl+J)">
+                    <i data-lucide="download"></i>
+                    <span id="downloads-dot" class="status-dot hidden"></span>
+                </button>
+                <button id="incognito-btn" class="tool-btn" title="New Private Window (Ctrl+Shift+N)">
+                    <i data-lucide="eye-off"></i>
+                </button>
+                <button id="profile-btn" class="tool-btn" title="Browser Profiles">
+                    <i data-lucide="user"></i>
+                </button>
+                <button id="tess-toggle-btn" class="tess-toggle-btn" title="Ask TESS Assistant (Ctrl+I)">
+                    <i data-lucide="sparkles"></i>
+                    <span>Ask TESS</span>
+                </button>
+                <button id="menu-btn" class="tool-btn" title="Settings & Library">
+                    <i data-lucide="sliders-horizontal"></i>
+                </button>
+            </div>
+
+            <div id="loading-bar" class="loading-bar"></div>
+        </nav>
+
+        <!-- Optional Row: Bookmarks Bar (30px when enabled via Ctrl+Shift+B) -->
+        <div id="bookmarks-bar" class="bookmarks-bar hidden">
+            <div id="bookmarks-bar-items" class="bookmarks-bar-items"></div>
+        </div>
+
+        <!-- Optional Row 3: Find in Page Bar (38px when open) -->
+        <div id="find-bar" class="find-bar hidden">
+            <div class="find-inner">
+                <i data-lucide="search" class="find-icon"></i>
+                <input type="text" id="find-input" placeholder="Find in page..." autocomplete="off">
+                <span id="find-count" class="find-count">0 / 0</span>
+                <button id="find-prev-btn" class="tool-btn sm" title="Previous match (Shift+Enter)">
+                    <i data-lucide="chevron-up"></i>
+                </button>
+                <button id="find-next-btn" class="tool-btn sm" title="Next match (Enter)">
+                    <i data-lucide="chevron-down"></i>
+                </button>
+                <button id="find-close-btn" class="tool-btn sm" title="Close (Esc)">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Optional Save Password Prompt Bar (40px when open) -->
+        <div id="password-bar" class="password-bar hidden">
+            <div class="pw-bar-left">
+                <span class="pw-bar-icon"><i data-lucide="key-round"></i></span>
+                <span id="pw-bar-text">Save password for <strong id="pw-bar-domain"></strong>?</span>
+                <span id="pw-bar-user" class="pw-bar-user"></span>
+            </div>
+            <div class="pw-bar-actions">
+                <button id="pw-bar-save" class="pw-btn primary">Save Password</button>
+                <button id="pw-bar-never" class="pw-btn ghost">Never for this site</button>
+                <button id="pw-bar-close" class="tool-btn sm" title="Dismiss">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- In-App Washi Site Permission Bar (40px when open) -->
+        <div id="permission-bar" class="permission-bar hidden">
+            <div class="permission-bar-left">
+                <span class="hanko-badge">PERMISSION</span>
+                <span id="perm-bar-text"><strong id="perm-bar-domain"></strong> wants to use <strong id="perm-bar-type"></strong></span>
+            </div>
+            <div class="permission-bar-actions">
+                <button id="perm-bar-allow" class="pw-btn primary" type="button">Allow</button>
+                <button id="perm-bar-block" class="pw-btn ghost" type="button">Block</button>
+            </div>
+        </div>
+
+        <!-- Live AI Agent Guardrail Banner (36px when running) -->
+        <div id="agent-banner" class="permission-bar hidden" style="height:36px;">
+            <div class="permission-bar-left">
+                <span class="hanko-badge">AGENT ACTIVE</span>
+                <span id="agent-banner-status">TESS is automating this tab…</span>
+            </div>
+            <div class="permission-bar-actions">
+                <button id="agent-pause-btn" class="pw-btn ghost" type="button">Pause</button>
+                <button id="agent-stop-btn" class="pw-btn primary" type="button">Take Over</button>
+            </div>
+        </div>
+
+        <!-- Main Workspace Viewport + Docked Right Side Panel -->
+        <main id="viewport">
+            <div id="webview-stage">
+                <img id="webview-backdrop" class="webview-backdrop hidden" alt="">
+                <div id="split-divider" class="split-divider hidden" title="Drag to resize split panes"></div>
+                <div id="toast-banner" class="toast-banner hidden"></div>
+            </div>
+
+            <!-- Unified Right Side Panel (Resizable) -->
+            <aside id="side-panel" class="side-panel hidden">
+                <div id="sidebar-resizer" class="sidebar-resizer" title="Drag to resize sidebar"></div>
+                <div class="panel-rail">
+                    <div class="panel-tabs">
+                        <button class="panel-tab active" data-panel="ai" title="TESS AI Assistant">
+                            <i data-lucide="sparkles"></i>
+                            <span>TESS</span>
+                        </button>
+                        <button class="panel-tab" data-panel="shields" title="Potato Shields">
+                            <i data-lucide="shield-check"></i>
+                            <span>Shields</span>
+                        </button>
+                        <button class="panel-tab" data-panel="passwords" title="Saved Passwords Vault">
+                            <i data-lucide="key-round"></i>
+                        </button>
+                        <button class="panel-tab" data-panel="history" title="Browsing History">
+                            <i data-lucide="clock"></i>
+                        </button>
+                        <button class="panel-tab" data-panel="bookmarks" title="Saved Bookmarks">
+                            <i data-lucide="star"></i>
+                        </button>
+                        <button class="panel-tab" data-panel="downloads" title="Downloads">
+                            <i data-lucide="download"></i>
+                        </button>
+                        <button class="panel-tab" data-panel="notes" title="Notes, Clips &amp; Watchlist (Ctrl+Shift+Y)">
+                            <i data-lucide="notebook-pen"></i>
+                        </button>
+                        <button class="panel-tab" data-panel="settings" title="Browser Preferences">
+                            <i data-lucide="settings"></i>
+                        </button>
+                    </div>
+                    <button id="close-panel-btn" class="tool-btn sm" title="Close Panel (Esc)">
+                        <i data-lucide="x"></i>
+                    </button>
+                </div>
+
+                <!-- 1. TESS AI PANEL -->
+                <section id="panel-ai" class="panel-view active">
+                    <div class="dia-subheader">
+                        <div class="model-selector-wrap">
+                            <button id="ai-model-trigger" class="provider-pill" title="Select live AI model">
+                                <span id="ai-status-dot" class="ai-dot checking"></span>
+                                <span id="ai-provider-label">Fetching models…</span>
+                                <i data-lucide="chevron-down" class="chev-xs"></i>
+                            </button>
+                            <button id="ai-refresh-models-btn" class="ghost-xs-btn" title="Refresh live models from API">
+                                <i data-lucide="refresh-cw"></i>
+                            </button>
+
+                            <!-- Modular Live Model Dropdown -->
+                            <div id="ai-model-dropdown" class="model-dropdown hidden">
+                                <div class="model-provider-tabs">
+                                    <button type="button" class="mp-tab active" data-mp="groq">Groq Cloud (Live)</button>
+                                    <button type="button" class="mp-tab" data-mp="ollama">Local Ollama</button>
+                                </div>
+                                <div id="ai-model-list" class="model-list"></div>
+                                <div class="model-custom-row">
+                                    <input type="text" id="ai-custom-model-input" placeholder="Or type custom model ID &amp; press Enter…">
+                                </div>
+                            </div>
+                        </div>
+
+                        <button id="tess-clear-btn" class="ghost-xs-btn" title="Start fresh conversation">
+                            <i data-lucide="rotate-ccw"></i>
+                            <span>Reset</span>
+                        </button>
+                    </div>
+
+                    <div id="tess-messages" class="dia-messages"></div>
+
+                    <div class="dia-composer-wrap">
+                        <div id="dia-context-bar" class="dia-context-bar">
+                            <button id="ctx-active-tab" class="ctx-chip active" title="Include active tab content">
+                                <i data-lucide="file-text"></i>
+                                <span id="ctx-active-label">Current Tab</span>
+                            </button>
+                            <button id="ctx-all-tabs" class="ctx-chip" title="Read across all open tabs (@tabs)">
+                                <i data-lucide="layers"></i>
+                                <span id="ctx-all-label">All Tabs (1)</span>
+                            </button>
+                            <button id="ctx-agent-mode" class="ctx-chip" title="Visual Web Agent (auto-navigates, clicks &amp; fills forms using vision)">
+                                <i data-lucide="eye"></i>
+                                <span>Visual Agent</span>
+                            </button>
+                            <button id="ctx-live-audio" class="ctx-chip" title="Live Device Audio Copilot &amp; Mobile Tunnel">
+                                <i data-lucide="radio"></i>
+                                <span>Live Audio</span>
+                            </button>
+                            <div id="ctx-selection-chip" class="ctx-chip selection hidden">
+                                <i data-lucide="quote"></i>
+                                <span id="ctx-selection-label">Selection</span>
+                                <button id="ctx-selection-clear" class="ctx-remove" title="Remove selection">×</button>
+                            </div>
+                        </div>
+
+                        <div class="dia-input-box">
+                            <textarea
+                                id="tess-input"
+                                rows="1"
+                                placeholder="Ask about this page, compare @tabs, or give a command..."
+                            ></textarea>
+                            <div class="dia-input-actions">
+                                <span class="dia-hint">Enter to send · Shift+Enter newline</span>
+                                <button id="tess-stop-btn" class="dia-send-btn stop hidden" title="Stop generating">
+                                    <i data-lucide="square"></i>
+                                </button>
+                                <button id="tess-send-btn" class="dia-send-btn" title="Send to TESS">
+                                    <i data-lucide="arrow-up"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2. BRAVE-STYLE SHIELDS PANEL -->
+                <section id="panel-shields" class="panel-view hidden">
+                    <div class="panel-scroll">
+                        <div class="shields-hero-card">
+                            <div class="shields-site-row">
+                                <div>
+                                    <div class="shields-eyebrow">POTATO SHIELDS</div>
+                                    <div id="shields-domain-title" class="shields-domain">potato://newtab</div>
+                                </div>
+                                <label class="toggle-switch" title="Toggle Shields for this site">
+                                    <input type="checkbox" id="site-shields-toggle" checked>
+                                    <span class="toggle-track"></span>
+                                </label>
+                            </div>
+                            <div id="shields-status-caption" class="shields-caption">
+                                Shields are <strong>UP</strong> — blocking ads, trackers &amp; fingerprinting.
+                            </div>
+
+                            <div class="shields-page-counter">
+                                <span id="shields-page-count" class="big-metric">0</span>
+                                <span class="metric-label">Trackers &amp; ads blocked on this page</span>
+                            </div>
+                        </div>
+
+                        <div class="panel-section">
+                            <div class="section-title-row">
+                                <h4>Blocked Domains on Page</h4>
+                            </div>
+                            <div id="shields-domains-list" class="domains-list">
+                                <div class="empty-inline">No trackers detected on this page yet.</div>
+                            </div>
+                        </div>
+
+                        <div class="panel-section">
+                            <h4>Lifetime Protection</h4>
+                            <div class="stats-trio">
+                                <div class="stat-tile">
+                                    <span id="shields-total-blocked" class="stat-num">0</span>
+                                    <span class="stat-sub">Blocked</span>
+                                </div>
+                                <div class="stat-tile">
+                                    <span id="shields-data-saved" class="stat-num">0 KB</span>
+                                    <span class="stat-sub">Data Saved</span>
+                                </div>
+                                <div class="stat-tile">
+                                    <span id="shields-time-saved" class="stat-num">0s</span>
+                                    <span class="stat-sub">Time Saved</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="panel-section">
+                            <h4>Global Privacy Controls</h4>
+                            <div class="setting-row">
+                                <div>
+                                    <div class="setting-name">Aggressive Ad &amp; Tracker Blocking</div>
+                                    <div class="setting-desc">EasyList, EasyPrivacy, uBlock &amp; YouTube ad skip</div>
+                                </div>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="pref-block-ads" checked>
+                                    <span class="toggle-track"></span>
+                                </label>
+                            </div>
+                            <div class="setting-row">
+                                <div>
+                                    <div class="setting-name">Upgrade Connections to HTTPS</div>
+                                    <div class="setting-desc">Automatically redirect HTTP sites to secure HTTPS</div>
+                                </div>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="pref-https-only" checked>
+                                    <span class="toggle-track"></span>
+                                </label>
+                            </div>
+                            <div class="setting-row">
+                                <div>
+                                    <div class="setting-name">Strip URL Tracking Parameters</div>
+                                    <div class="setting-desc">Remove utm_*, fbclid, gclid &amp; msclkid on navigation</div>
+                                </div>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="pref-strip-params" checked>
+                                    <span class="toggle-track"></span>
+                                </label>
+                            </div>
+                            <div class="setting-row">
+                                <div>
+                                    <div class="setting-name">Global Privacy Control (GPC + DNT)</div>
+                                    <div class="setting-desc">Send Sec-GPC: 1 and Do Not Track headers</div>
+                                </div>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="pref-gpc-headers" checked>
+                                    <span class="toggle-track"></span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 3. HISTORY PANEL -->
+                <section id="panel-history" class="panel-view hidden">
+                    <div class="panel-search-bar">
+                        <i data-lucide="search"></i>
+                        <input type="text" id="history-search" placeholder="Search browsing history...">
+                        <button id="clear-history-btn" class="ghost-xs-btn danger" title="Clear all history">Clear</button>
+                    </div>
+                    <div id="history-list" class="panel-scroll item-list"></div>
+                </section>
+
+                <!-- 4. BOOKMARKS & READING LIST PANEL -->
+                <section id="panel-bookmarks" class="panel-view hidden">
+                    <div class="library-subtabs">
+                        <button id="lib-tab-bookmarks" class="lib-tab active" type="button">Bookmarks</button>
+                        <button id="lib-tab-reading" class="lib-tab" type="button">Reading List</button>
+                    </div>
+                    <div id="bookmarks-pane" class="panel-view">
+                        <div class="panel-search-bar">
+                            <i data-lucide="search"></i>
+                            <input type="text" id="bookmarks-search" placeholder="Search saved bookmarks...">
+                            <button id="bm-import-btn" class="ghost-xs-btn" title="Import Chrome/Edge HTML Bookmarks">Import</button>
+                            <button id="bm-export-btn" class="ghost-xs-btn" title="Export Bookmarks as HTML">Export</button>
+                        </div>
+                        <div id="bookmarks-list" class="panel-scroll item-list"></div>
+                    </div>
+                    <div id="reading-pane" class="panel-view hidden">
+                        <div class="panel-search-bar">
+                            <button id="add-reading-current-btn" class="pw-btn primary" type="button" style="width:100%;">
+                                + Save Current Page to Reading List
+                            </button>
+                        </div>
+                        <div id="reading-list" class="panel-scroll item-list"></div>
+                    </div>
+                </section>
+
+                <!-- 5. DOWNLOADS PANEL -->
+                <section id="panel-downloads" class="panel-view hidden">
+                    <div class="panel-section-header" style="display:flex;align-items:center;justify-content:space-between;padding-bottom:8px;">
+                        <h4 style="margin:0;">Downloads</h4>
+                        <button id="clear-downloads-btn" class="ghost-xs-btn danger" title="Clear download history">Clear</button>
+                    </div>
+                    <div id="downloads-list" class="panel-scroll item-list">
+                        <div class="empty-state">No downloads yet.</div>
+                    </div>
+                </section>
+
+                <!-- 6. PASSWORDS & ADDRESS AUTOFILL VAULT PANEL -->
+                <section id="panel-passwords" class="panel-view hidden">
+                    <div class="library-subtabs">
+                        <button id="vault-tab-passwords" class="lib-tab active" type="button">Passwords</button>
+                        <button id="vault-tab-addresses" class="lib-tab" type="button">Addresses</button>
+                    </div>
+                    <div id="passwords-pane" class="panel-view">
+                        <div class="panel-search-bar">
+                            <i data-lucide="search"></i>
+                            <input type="text" id="passwords-search" placeholder="Search saved logins...">
+                            <button id="pw-toggle-add-btn" class="ghost-xs-btn" title="Add password manually">+ Add</button>
+                        </div>
+                        <div id="pw-add-form" class="pw-add-form hidden">
+                            <input type="text" id="pw-manual-domain" placeholder="Domain (e.g. github.com)">
+                            <input type="text" id="pw-manual-user" placeholder="Username or email">
+                            <input type="password" id="pw-manual-pass" placeholder="Password">
+                            <div class="pw-add-actions">
+                                <button id="pw-manual-cancel" class="ghost-xs-btn" type="button">Cancel</button>
+                                <button id="pw-manual-save" class="pw-btn primary" type="button">Save Login</button>
+                            </div>
+                        </div>
+                        <div class="pw-vault-banner">
+                            <i data-lucide="lock"></i>
+                            <span>Encrypted locally with Windows DPAPI</span>
+                        </div>
+                        <div id="passwords-list" class="panel-scroll item-list"></div>
+                    </div>
+                    <div id="addresses-pane" class="panel-view hidden">
+                        <div class="panel-search-bar">
+                            <button id="addr-toggle-add-btn" class="pw-btn primary" type="button" style="width:100%;">+ Add Address Profile</button>
+                        </div>
+                        <div id="addr-add-form" class="pw-add-form hidden">
+                            <input type="text" id="addr-name" placeholder="Full Name">
+                            <input type="email" id="addr-email" placeholder="Email">
+                            <input type="text" id="addr-phone" placeholder="Phone">
+                            <input type="text" id="addr-street" placeholder="Street Address">
+                            <div style="display:flex;gap:6px;">
+                                <input type="text" id="addr-city" placeholder="City" style="flex:1;">
+                                <input type="text" id="addr-state" placeholder="State" style="width:70px;">
+                                <input type="text" id="addr-zip" placeholder="ZIP" style="width:72px;">
+                            </div>
+                            <input type="text" id="addr-country" placeholder="Country">
+                            <div class="pw-add-actions">
+                                <button id="addr-cancel-btn" class="ghost-xs-btn" type="button">Cancel</button>
+                                <button id="addr-save-btn" class="pw-btn primary" type="button">Save Address</button>
+                            </div>
+                        </div>
+                        <div id="addresses-list" class="panel-scroll item-list"></div>
+                    </div>
+                </section>
+
+                <!-- 6.5 NOTES, CLIPS, WATCHLIST & CLIPBOARD PANEL -->
+                <section id="panel-notes" class="panel-view hidden">
+                    <div class="library-subtabs">
+                        <button id="notes-sub-notes" class="lib-tab active" type="button">Notes</button>
+                        <button id="notes-sub-clips" class="lib-tab" type="button">Clips</button>
+                        <button id="notes-sub-watch" class="lib-tab" type="button">Watchlist</button>
+                        <button id="notes-sub-clip" class="lib-tab" type="button">Clipboard</button>
+                    </div>
+                    <div id="pane-notes" class="panel-view">
+                        <div class="ng-note-editor">
+                            <input type="text" id="ng-note-title" placeholder="Note title...">
+                            <textarea id="ng-note-body" rows="5" placeholder="Write markdown notes while browsing..."></textarea>
+                            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                                <button id="ng-note-save" class="pw-btn primary" type="button">Save Note</button>
+                                <button id="ng-note-new" class="ghost-xs-btn" type="button">New</button>
+                                <button id="ng-note-polish" class="ghost-xs-btn" type="button">✦ Polish w/ TESS</button>
+                                <button id="ng-note-export" class="ghost-xs-btn" type="button">Export .md</button>
+                            </div>
+                        </div>
+                        <div id="ng-notes-list" class="panel-scroll item-list"></div>
+                    </div>
+                    <div id="pane-clips" class="panel-view hidden">
+                        <div class="setting-desc" style="padding:8px 10px 4px;">Right-click any selected text on a webpage and choose <strong>Clip Selection to Pinboard</strong>.</div>
+                        <div id="ng-clips-list" class="panel-scroll item-list"></div>
+                    </div>
+                    <div id="pane-watch" class="panel-view hidden">
+                        <div class="panel-search-bar" style="gap:6px;">
+                            <button id="ng-watch-add-btn" class="pw-btn primary" type="button" style="flex:1;">+ Watch Active Page</button>
+                            <button id="ng-watch-check-btn" class="ghost-xs-btn" type="button">Check All</button>
+                        </div>
+                        <div id="ng-watch-list" class="panel-scroll item-list"></div>
+                    </div>
+                    <div id="pane-clip" class="panel-view hidden">
+                        <div class="panel-search-bar" style="justify-content:space-between;">
+                            <span class="setting-desc">Session clipboard ring (enable in Settings)</span>
+                            <button id="ng-clip-clear-btn" class="ghost-xs-btn danger" type="button">Clear</button>
+                        </div>
+                        <div id="ng-clip-list" class="panel-scroll item-list"></div>
+                    </div>
+                </section>
+
+                <!-- 7. SETTINGS PANEL -->
+                <section id="panel-settings" class="panel-view hidden">
+                    <div class="panel-scroll">
+                        <div class="panel-section">
+                            <h4>Studio Colorway</h4>
+                            <div class="palette-grid" id="theme-segmented">
+                                <button class="palette-card-btn active" data-theme-val="paper">
+                                    <span class="swatch-pair"><i style="background:#f4efe4"></i><i style="background:#e04819"></i><i style="background:#1b7a46"></i></span>
+                                    <span>Washi Paper</span>
+                                </button>
+                                <button class="palette-card-btn" data-theme-val="paper-dark">
+                                    <span class="swatch-pair"><i style="background:#151210"></i><i style="background:#e8562a"></i><i style="background:#34b86d"></i></span>
+                                    <span>Washi Dark</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="panel-section">
+                            <h4>Default Web Search Engine</h4>
+                            <div class="segmented-control" id="search-segmented">
+                                <button class="seg-btn active" data-engine-val="google">Google</button>
+                                <button class="seg-btn" data-engine-val="brave">Brave</button>
+                                <button class="seg-btn" data-engine-val="duckduckgo">DuckDuckGo</button>
+                            </div>
+                        </div>
+
+                        <div class="panel-section">
+                            <h4>Smart Caching &amp; Passwords</h4>
+                            <div class="stats-trio two-col" style="margin-bottom: 10px;">
+                                <div class="stat-tile">
+                                    <span id="cache-disk-size" class="stat-num">0 KB</span>
+                                    <span class="stat-sub">HTTP Disk Cache</span>
+                                </div>
+                                <div class="stat-tile">
+                                    <span id="cache-ai-count" class="stat-num">0</span>
+                                    <span class="stat-sub">Cached TESS Pages</span>
+                                </div>
+                            </div>
+                            <div class="setting-row" style="margin-bottom: 10px;">
+                                <div>
+                                    <div class="setting-name">Cache TESS Page Summaries</div>
+                                    <div class="setting-desc">Instant 0ms recall on revisited URLs</div>
+                                </div>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="pref-ai-cache" checked>
+                                    <span class="toggle-track"></span>
+                                </label>
+                            </div>
+                            <button id="settings-open-passwords-btn" class="panel-action-btn">
+                                <i data-lucide="key-round"></i>
+                                <span>Manage Saved Passwords Vault</span>
+                                <kbd id="settings-pw-count">0</kbd>
+                            </button>
+                            <button id="settings-clear-cache-btn" class="panel-action-btn">
+                                <i data-lucide="zap"></i>
+                                <span>Clear HTTP &amp; AI Cache (Keep Logins)</span>
+                            </button>
+                        </div>
+
+                        <div class="panel-section">
+                            <h4>On Startup &amp; Interface</h4>
+                            <div class="segmented-control" id="startup-segmented" style="margin-bottom: 10px;">
+                                <button class="seg-btn active" data-startup-val="newtab">Open New Tab</button>
+                                <button class="seg-btn" data-startup-val="restore">Restore Last Session</button>
+                            </div>
+                            <div class="setting-row">
+                                <div>
+                                    <div class="setting-name">Show Bookmarks Bar</div>
+                                    <div class="setting-desc">Quick-access favorites bar (Ctrl+Shift+B)</div>
+                                </div>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="pref-bookmarks-bar">
+                                    <span class="toggle-track"></span>
+                                </label>
+                            </div>
+                            <div class="setting-row">
+                                <div>
+                                    <div class="setting-name">Vertical Tabs</div>
+                                    <div class="setting-desc">Show open tabs &amp; tab groups in a left sidebar</div>
+                                </div>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="pref-vertical-tabs">
+                                    <span class="toggle-track"></span>
+                                </label>
+                            </div>
+                            <div class="setting-row">
+                                <div>
+                                    <div class="setting-name">Auto-Hibernate Inactive Tabs</div>
+                                    <div class="setting-desc">Sleep idle background tabs after 15m to save RAM</div>
+                                </div>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="pref-auto-hibernate">
+                                    <span class="toggle-track"></span>
+                                </label>
+                            </div>
+                            <div class="setting-row">
+                                <div>
+                                    <div class="setting-name">Chameleon Dynamic Accent</div>
+                                    <div class="setting-desc">Subtly tint the tab bar to match each site&apos;s brand color</div>
+                                </div>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="pref-chameleon">
+                                    <span class="toggle-track"></span>
+                                </label>
+                            </div>
+                            <div class="setting-row">
+                                <div>
+                                    <div class="setting-name">Session Clipboard History Ring</div>
+                                    <div class="setting-desc">Keep last 20 copied snippets in RAM (Notes → Clipboard)</div>
+                                </div>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="pref-clipboard-ring">
+                                    <span class="toggle-track"></span>
+                                </label>
+                            </div>
+                            <button id="settings-task-manager-btn" class="panel-action-btn" style="margin-top:8px;">
+                                <i data-lucide="activity"></i>
+                                <span>Browser Task &amp; Memory Manager</span>
+                                <kbd>Shift+Esc</kbd>
+                            </button>
+                            <button id="settings-zen-mode-btn" class="panel-action-btn">
+                                <i data-lucide="maximize-2"></i>
+                                <span>Toggle Zen Full-Canvas Mode</span>
+                                <kbd>Ctrl+Shift+Z</kbd>
+                            </button>
+                        </div>
+
+                        <div class="panel-section">
+                            <h4>Extensions &amp; Default Browser</h4>
+                            <button id="settings-load-ext-btn" class="panel-action-btn">
+                                <i data-lucide="puzzle"></i>
+                                <span>Load Unpacked Chrome Extension…</span>
+                            </button>
+                            <div id="extensions-list" class="domains-list" style="margin-bottom:8px;"></div>
+                            <button id="settings-default-browser-btn" class="panel-action-btn">
+                                <i data-lucide="globe"></i>
+                                <span>Set POTATO as Default Browser</span>
+                            </button>
+                        </div>
+
+                        <div class="panel-section">
+                            <h4>Groq API Keys (Auto-Rotation)</h4>
+                            <div class="setting-desc" id="groq-keys-summary" style="margin-bottom:8px;">
+                                Add multiple Groq keys for automatic rate-limit rotation &amp; live audio transcription.
+                            </div>
+                            <div style="display:flex;gap:6px;margin-bottom:8px;">
+                                <input type="password" id="groq-key-input" placeholder="Paste gsk_... key (or comma-separated)" style="flex:1;">
+                                <button id="groq-key-add-btn" class="pw-btn primary" type="button">Add</button>
+                            </div>
+                            <div id="groq-keys-list" class="domains-list"></div>
+                        </div>
+
+                        <div class="panel-section">
+                            <h4>AI Agent Automation &amp; Workflows</h4>
+                            <div class="setting-row">
+                                <div>
+                                    <div class="setting-name">Chrome DevTools Protocol (CDP :9222)</div>
+                                    <div class="setting-desc">Allow Playwright / Puppeteer to attach (restart to apply)</div>
+                                </div>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="pref-cdp">
+                                    <span class="toggle-track"></span>
+                                </label>
+                            </div>
+                            <button id="settings-copy-agent-token" class="panel-action-btn">
+                                <i data-lucide="key"></i>
+                                <span>Copy Local Agent API Token (127.0.0.1:4789)</span>
+                            </button>
+                            <button id="settings-extract-json-btn" class="panel-action-btn">
+                                <i data-lucide="braces"></i>
+                                <span>Extract Active Page as JSON</span>
+                            </button>
+                            <div id="workflows-list" class="domains-list" style="margin-top:6px;"></div>
+                        </div>
+
+                        <div class="panel-section">
+                            <h4>Workspace &amp; Page Actions</h4>
+                            <button id="settings-open-file-btn" class="panel-action-btn">
+                                <i data-lucide="folder-open"></i>
+                                <span>Open File (PDF, Video, Audio…)</span>
+                                <kbd>Ctrl+O</kbd>
+                            </button>
+                            <button id="settings-print-btn" class="panel-action-btn">
+                                <i data-lucide="printer"></i>
+                                <span>Print or Save as PDF</span>
+                                <kbd>Ctrl+P</kbd>
+                            </button>
+                            <button id="settings-save-page-btn" class="panel-action-btn">
+                                <i data-lucide="file-down"></i>
+                                <span>Save Page As HTML</span>
+                                <kbd>Ctrl+S</kbd>
+                            </button>
+                            <button id="settings-incognito-btn" class="panel-action-btn">
+                                <i data-lucide="eye-off"></i>
+                                <span>Open New Private Window</span>
+                                <kbd>Ctrl+Shift+N</kbd>
+                            </button>
+                            <button id="settings-devtools-btn" class="panel-action-btn">
+                                <i data-lucide="terminal"></i>
+                                <span>Inspect Active Page (DevTools)</span>
+                                <kbd>F12</kbd>
+                            </button>
+                            <button id="settings-clear-data-btn" class="panel-action-btn danger">
+                                <i data-lucide="trash-2"></i>
+                                <span>Clear Cookies, Cache &amp; Site Data</span>
+                            </button>
+                        </div>
+
+                        <div class="panel-section subtle-meta">
+                            <p><strong>POTATO Browser 1.1</strong> · TESS AI-First Edition</p>
+                            <p>Keyboard: <code>Ctrl+K</code> Command Bar · <code>Ctrl+I</code> Ask TESS · <code>Ctrl+L</code> Omnibar</p>
+                        </div>
+                    </div>
+                </section>
+            </aside>
+        </main>
+
+        <!-- Command Palette Modal (Ctrl+K) -->
+        <div id="command-palette-overlay" class="palette-overlay hidden">
+            <div class="palette-card" role="dialog" aria-modal="true" aria-label="TESS Command Bar">
+                <div class="palette-input-row">
+                    <i data-lucide="sparkles" class="palette-lead-icon"></i>
+                    <input
+                        type="text"
+                        id="palette-input"
+                        placeholder="Type a command, switch tabs, search, or ask TESS AI..."
+                        autocomplete="off"
+                        spellcheck="false"
+                    >
+                    <kbd class="esc-kbd">ESC</kbd>
+                </div>
+                <div id="palette-results" class="palette-results"></div>
+            </div>
+        </div>
+
+        <!-- Site Info & Permissions Modal -->
+        <div id="site-info-overlay" class="palette-overlay hidden">
+            <div class="palette-card modal-compact" role="dialog" aria-modal="true" aria-label="Site Info">
+                <div class="modal-head">
+                    <div>
+                        <div id="site-info-domain" class="modal-title">Site Info</div>
+                        <div id="site-info-status" class="modal-sub">Connection details</div>
+                    </div>
+                    <button id="site-info-close" class="ghost-xs-btn" type="button">Close</button>
+                </div>
+                <div id="site-info-perms" class="modal-body"></div>
+                <div class="modal-foot">
+                    <button id="site-info-clear-btn" class="ghost-xs-btn danger" type="button">Clear Site Cookies &amp; Storage</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Granular Clear Browsing Data Modal -->
+        <div id="clear-data-overlay" class="palette-overlay hidden">
+            <div class="palette-card modal-compact" role="dialog" aria-modal="true" aria-label="Clear Browsing Data">
+                <div class="modal-head">
+                    <div class="modal-title">Clear Browsing Data</div>
+                    <button id="clear-data-close" class="ghost-xs-btn" type="button">Close</button>
+                </div>
+                <div class="modal-body">
+                    <label class="modal-field-row">
+                        <span>Time range</span>
+                        <select id="clear-data-range" class="compact-select">
+                            <option value="hour">Last hour</option>
+                            <option value="day">Last 24 hours</option>
+                            <option value="all" selected>All time</option>
+                        </select>
+                    </label>
+                    <label class="modal-check"><input type="checkbox" id="cd-history" checked> Browsing History</label>
+                    <label class="modal-check"><input type="checkbox" id="cd-cookies" checked> Cookies &amp; Site Logins</label>
+                    <label class="modal-check"><input type="checkbox" id="cd-cache" checked> Cached Images &amp; Files</label>
+                    <label class="modal-check"><input type="checkbox" id="cd-storage" checked> Site Storage (IndexedDB / LocalStorage)</label>
+                </div>
+                <div class="modal-foot">
+                    <button id="clear-data-confirm" class="pw-btn primary" type="button">Clear Selected Data</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Media & Picture-in-Picture Hub Modal -->
+        <div id="media-hub-overlay" class="palette-overlay hidden">
+            <div class="palette-card modal-compact" role="dialog" aria-modal="true" aria-label="Media Controls">
+                <div class="modal-head">
+                    <div class="modal-title">Media &amp; Picture-in-Picture</div>
+                    <button id="media-hub-close" class="ghost-xs-btn" type="button">Close</button>
+                </div>
+                <div id="media-hub-list" class="modal-body"></div>
+            </div>
+        </div>
+
+        <!-- Browser Profiles Modal -->
+        <div id="profiles-overlay" class="palette-overlay hidden">
+            <div class="palette-card modal-compact" role="dialog" aria-modal="true" aria-label="Browser Profiles">
+                <div class="modal-head">
+                    <div class="modal-title">Browser Profiles</div>
+                    <button id="profiles-close" class="ghost-xs-btn" type="button">Close</button>
+                </div>
+                <div id="profiles-list" class="modal-body"></div>
+                <div class="modal-foot" style="display:flex;gap:8px;">
+                    <input type="text" id="new-profile-name" placeholder="New profile name (e.g. Work)" style="flex:1;">
+                    <button id="new-profile-btn" class="pw-btn primary" type="button">Create</button>
+                </div>
+            </div>
+        </div>
+        <!-- Live Device Audio & Mobile Tunnel Modal -->
+        <div id="live-audio-overlay" class="palette-overlay hidden">
+            <div class="palette-card modal-compact" role="dialog" aria-modal="true" aria-label="Live Audio &amp; Mobile Tunnel" style="max-width:480px;">
+                <div class="modal-head">
+                    <div>
+                        <div class="modal-title">Live Device Audio &amp; Mobile Tunnel</div>
+                        <div id="la-status-sub" class="modal-sub">Analyze desktop audio continuously &amp; stream answers to mobile</div>
+                    </div>
+                    <button id="la-close-btn" class="ghost-xs-btn" type="button">Close</button>
+                </div>
+                <div class="modal-body" style="display:flex;flex-direction:column;gap:10px;">
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        <button id="la-toggle-btn" class="pw-btn primary" type="button" style="flex:1;">Start Live Audio</button>
+                        <span id="la-clients-badge" class="hanko-badge">0 MOBILE</span>
+                    </div>
+                    <div class="la-meter-track" title="Live audio input level">
+                        <div id="la-meter-fill" class="la-meter-fill"></div>
+                    </div>
+
+                    <label class="modal-field-row">
+                        <span>Audio Source</span>
+                        <select id="la-source-select" class="compact-select">
+                            <option value="system">Device Audio (Loopback)</option>
+                            <option value="both">Device Audio + Mic</option>
+                        </select>
+                    </label>
+                    <label class="modal-field-row">
+                        <span>Analysis Mode</span>
+                        <select id="la-mode-select" class="compact-select">
+                            <option value="copilot">Answer Questions (Copilot)</option>
+                            <option value="summary">Live Key Points</option>
+                            <option value="factcheck">Tech &amp; Fact Helper</option>
+                            <option value="custom">Custom Prompt</option>
+                        </select>
+                    </label>
+                    <input type="text" id="la-custom-prompt" class="hidden" placeholder="Enter custom instruction for live audio...">
+                    <label class="modal-field-row">
+                        <span>LLM Trigger</span>
+                        <select id="la-trigger-select" class="compact-select">
+                            <option value="smart">Smart Auto-Answer (Skip Filler)</option>
+                            <option value="always">Always Summarize Speech</option>
+                        </select>
+                    </label>
+                    <label class="modal-field-row">
+                        <span>Mobile Tunnel</span>
+                        <select id="la-tunnel-select" class="compact-select">
+                            <option value="cloudflared">Cloudflare Quick Tunnel (HTTPS)</option>
+                            <option value="ngrok">ngrok Tunnel (HTTPS)</option>
+                            <option value="lan">Local Wi-Fi (LAN)</option>
+                        </select>
+                    </label>
+
+                    <div id="la-tunnel-box" class="la-tunnel-box hidden">
+                        <div id="la-qr-box" class="la-qr-box"></div>
+                        <div style="display:flex;gap:6px;align-items:center;width:100%;">
+                            <input type="text" id="la-mobile-url" readonly style="flex:1;font-size:11px;">
+                            <button id="la-copy-url-btn" class="ghost-xs-btn" type="button">Copy</button>
+                        </div>
+                    </div>
+
+                    <div id="la-live-log" class="la-live-log"></div>
+                </div>
+            </div>
+        </div>
+        <!-- Workspaces / Spaces Modal -->
+        <div id="spaces-overlay" class="palette-overlay hidden">
+            <div class="palette-card modal-compact" role="dialog" aria-modal="true" aria-label="Workspaces">
+                <div class="modal-head">
+                    <div class="modal-title">Workspaces (Spaces)</div>
+                    <button id="spaces-close" class="ghost-xs-btn" type="button">Close</button>
+                </div>
+                <div id="spaces-list" class="modal-body"></div>
+                <div class="modal-foot" style="display:flex;gap:8px;">
+                    <input type="text" id="new-space-name" placeholder="New space (e.g. Side Project)" style="flex:1;">
+                    <button id="new-space-btn" class="pw-btn primary" type="button">Create</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Focus Soundscapes & Pomodoro Studio Modal -->
+        <div id="focus-studio-overlay" class="palette-overlay hidden">
+            <div class="palette-card modal-compact" role="dialog" aria-modal="true" aria-label="Focus Studio" style="max-width:440px;">
+                <div class="modal-head">
+                    <div>
+                        <div class="modal-title">Focus Soundscapes &amp; Pomodoro</div>
+                        <div class="modal-sub">100% offline WebAudio DSP + focus timer</div>
+                    </div>
+                    <button id="focus-close" class="ghost-xs-btn" type="button">Close</button>
+                </div>
+                <div class="modal-body" style="display:flex;flex-direction:column;gap:12px;">
+                    <div class="ng-pomo-card">
+                        <div id="pomo-clock" class="ng-pomo-clock">25:00</div>
+                        <div id="pomo-phase" class="modal-sub">Focus Session</div>
+                        <div style="display:flex;gap:8px;justify-content:center;margin-top:8px;">
+                            <button id="pomo-toggle-btn" class="pw-btn primary" type="button">Start Focus</button>
+                            <button id="pomo-mode-btn" class="ghost-xs-btn" type="button">Break (5m)</button>
+                            <button id="pomo-reset-btn" class="ghost-xs-btn" type="button">Reset</button>
+                        </div>
+                    </div>
+                    <div class="ng-sound-grid">
+                        <button class="ng-sound-btn" data-sound="brown" type="button">🌊 Brown Noise</button>
+                        <button class="ng-sound-btn" data-sound="rain" type="button">🌧️ Warm Rain</button>
+                        <button class="ng-sound-btn" data-sound="gamma" type="button">⚡ 40Hz Gamma</button>
+                        <button class="ng-sound-btn" data-sound="vinyl" type="button">📻 Vinyl Lo-Fi</button>
+                    </div>
+                    <label class="modal-field-row">
+                        <span>Ambient Volume</span>
+                        <input type="range" id="focus-volume" min="0" max="100" value="35" style="width:160px;">
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- Developer Swiss-Army Toolbox Modal (Ctrl+Shift+E) -->
+        <div id="devtools-hub-overlay" class="palette-overlay hidden">
+            <div class="palette-card modal-compact" role="dialog" aria-modal="true" aria-label="Developer Toolbox" style="max-width:560px;">
+                <div class="modal-head">
+                    <div class="modal-title">Developer Swiss-Army Toolbox</div>
+                    <button id="devhub-close" class="ghost-xs-btn" type="button">Close</button>
+                </div>
+                <div class="library-subtabs" style="padding:0 12px;">
+                    <button class="lib-tab active" data-devtab="inspect" type="button">Page Inspector</button>
+                    <button class="lib-tab" data-devtab="jwt" type="button">JWT Decoder</button>
+                    <button class="lib-tab" data-devtab="json" type="button">JSON</button>
+                    <button class="lib-tab" data-devtab="encode" type="button">Encode / Hash</button>
+                </div>
+                <div class="modal-body" style="max-height:380px;overflow-y:auto;">
+                    <div id="devtab-inspect" class="devtab-pane">
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                            <button id="dev-refresh-inspect" class="pw-btn primary" type="button">Inspect Active Tab</button>
+                            <button id="dev-design-mode-btn" class="ghost-xs-btn" type="button">Toggle Live Page Edit</button>
+                            <button id="dev-wayback-btn" class="ghost-xs-btn" type="button">🕰️ Time Machine</button>
+                        </div>
+                        <div id="dev-inspect-output" class="ng-code-box">Click &quot;Inspect Active Tab&quot; to scan SEO, OpenGraph, frameworks &amp; RSS feeds.</div>
+                    </div>
+                    <div id="devtab-jwt" class="devtab-pane hidden">
+                        <textarea id="dev-jwt-in" rows="3" class="ng-textarea" placeholder="Paste JWT (eyJ...) — decoded 100% locally..."></textarea>
+                        <pre id="dev-jwt-out" class="ng-code-box" style="margin-top:8px;">Header &amp; Payload appear here.</pre>
+                    </div>
+                    <div id="devtab-json" class="devtab-pane hidden">
+                        <textarea id="dev-json-in" rows="6" class="ng-textarea" placeholder="Paste raw JSON..."></textarea>
+                        <div style="display:flex;gap:6px;margin-top:8px;">
+                            <button id="dev-json-pretty" class="pw-btn primary" type="button">Prettify</button>
+                            <button id="dev-json-mini" class="ghost-xs-btn" type="button">Minify</button>
+                            <button id="dev-json-copy" class="ghost-xs-btn" type="button">Copy</button>
+                        </div>
+                    </div>
+                    <div id="devtab-encode" class="devtab-pane hidden">
+                        <textarea id="dev-enc-in" rows="3" class="ng-textarea" placeholder="Enter text to encode, decode, or SHA-256 hash..."></textarea>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;">
+                            <button id="dev-b64-enc" class="ghost-xs-btn" type="button">Base64 Enc</button>
+                            <button id="dev-b64-dec" class="ghost-xs-btn" type="button">Base64 Dec</button>
+                            <button id="dev-url-enc" class="ghost-xs-btn" type="button">URL Enc</button>
+                            <button id="dev-url-dec" class="ghost-xs-btn" type="button">URL Dec</button>
+                            <button id="dev-sha256" class="pw-btn primary" type="button">SHA-256</button>
+                            <button id="dev-uuid" class="ghost-xs-btn" type="button">UUID v4</button>
+                        </div>
+                        <pre id="dev-enc-out" class="ng-code-box"></pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Browser Task & Memory Manager Modal (Shift+Esc) -->
+        <div id="task-manager-overlay" class="palette-overlay hidden">
+            <div class="palette-card modal-compact" role="dialog" aria-modal="true" aria-label="Task Manager" style="max-width:540px;">
+                <div class="modal-head">
+                    <div>
+                        <div class="modal-title">Task &amp; Memory Manager</div>
+                        <div id="tm-summary" class="modal-sub">Live RAM &amp; CPU usage across tabs</div>
+                    </div>
+                    <div style="display:flex;gap:6px;">
+                        <button id="tm-sleep-all" class="pw-btn primary" type="button">Sleep Inactive</button>
+                        <button id="tm-close" class="ghost-xs-btn" type="button">Close</button>
+                    </div>
+                </div>
+                <div id="tm-list" class="modal-body" style="max-height:340px;overflow-y:auto;"></div>
+            </div>
+        </div>
+
+        <!-- Page QR Code Share Modal -->
+        <div id="qr-share-overlay" class="palette-overlay hidden">
+            <div class="palette-card modal-compact" role="dialog" aria-modal="true" aria-label="Share Page QR" style="max-width:340px;">
+                <div class="modal-head">
+                    <div class="modal-title">Send Tab to Phone</div>
+                    <button id="qr-share-close" class="ghost-xs-btn" type="button">Close</button>
+                </div>
+                <div class="modal-body" style="display:flex;flex-direction:column;align-items:center;gap:10px;">
+                    <div id="qr-share-svg" class="la-qr-box"></div>
+                    <div style="display:flex;gap:6px;width:100%;">
+                        <input type="text" id="qr-share-url" readonly style="flex:1;font-size:11px;">
+                        <button id="qr-share-copy" class="ghost-xs-btn" type="button">Copy</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="ai.js"></script>
+    <script src="live-audio.js"></script>
+    <script src="renderer.js"></script>
+    <script src="nextgen-ui.js"></script>
+</body>
+
+</html>

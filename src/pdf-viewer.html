@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Viewer | POTATO</title>
+    <link rel="stylesheet" href="index.css">
+    <link rel="stylesheet" href="pdf-viewer-text.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+    <script src="lucide.min.js"></script>
+    <style>
+        :root {
+            --sidebar-width: 200px;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        #toolbar {
+            height: 50px;
+            background: rgba(15, 15, 15, 0.8);
+            border-bottom: 1px solid var(--glass-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 15px;
+            backdrop-filter: blur(15px);
+            z-index: 100;
+        }
+
+        .toolbar-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .tool-btn {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-color);
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+        }
+
+        .tool-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: var(--glass-border);
+        }
+
+        .tool-btn:active {
+            transform: scale(0.92);
+        }
+
+        .tool-btn i {
+            width: 18px;
+            height: 18px;
+        }
+
+        .tool-btn.active {
+            background: var(--accent-color);
+            color: black;
+        }
+
+        .page-controls {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 2px 8px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 13px;
+            border: 1px solid var(--glass-border);
+        }
+
+        #page-num-input {
+            background: transparent;
+            border: none;
+            color: var(--text-color);
+            width: 30px;
+            text-align: center;
+            font-family: inherit;
+            font-size: 13px;
+            padding: 2px;
+            outline: none;
+            border-radius: 4px;
+        }
+
+        #page-num-input:focus {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .zoom-controls {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 2px;
+            border-radius: 8px;
+            border: 1px solid var(--glass-border);
+        }
+
+        #zoom-percent {
+            font-size: 12px;
+            width: 45px;
+            text-align: center;
+            color: var(--text-secondary);
+        }
+
+        #main-container {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+            position: relative;
+        }
+
+        #sidebar {
+            width: var(--sidebar-width);
+            background: rgba(10, 10, 10, 0.5);
+            border-right: 1px solid var(--glass-border);
+            overflow-y: auto;
+            display: none;
+            /* Toggleable */
+            padding: 15px 10px;
+            backdrop-filter: blur(5px);
+        }
+
+        #sidebar.visible {
+            display: block;
+        }
+
+        .thumbnail-item {
+            cursor: pointer;
+            margin-bottom: 15px;
+            border-radius: 6px;
+            overflow: hidden;
+            border: 2px solid transparent;
+            transition: 0.2s;
+            background: rgba(255, 255, 255, 0.03);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 5px;
+        }
+
+        .thumbnail-item:hover {
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .thumbnail-item.active {
+            border-color: var(--accent-color);
+            background: rgba(var(--accent-rgb), 0.1);
+        }
+
+        .thumbnail-item canvas {
+            width: 100%;
+            height: auto;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .thumbnail-label {
+            font-size: 11px;
+            margin-top: 5px;
+            color: var(--text-secondary);
+        }
+
+        #viewer-container {
+            flex: 1;
+            overflow: auto;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+            background-color: #1a1a1a;
+            position: relative;
+        }
+
+        .pdf-page-wrapper {
+            position: relative;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.6);
+            margin-bottom: 20px;
+            background: white;
+        }
+
+        canvas {
+            display: block;
+        }
+
+        .textLayer {
+            position: absolute;
+            left: 0;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            overflow: hidden;
+            opacity: 0.2;
+            /* Highlight selection */
+            line-height: 1.0;
+            pointer-events: auto;
+        }
+
+        .textLayer>span {
+            color: transparent;
+            position: absolute;
+            white-space: pre;
+            cursor: text;
+            transform-origin: 0% 0%;
+        }
+
+        /* Loading Spinner */
+        #loading {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg-color);
+            z-index: 200;
+            transition: opacity 0.4s;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-top-color: var(--accent-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 15px;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        #file-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-color);
+            max-width: 180px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        #search-bar {
+            position: absolute;
+            top: 60px;
+            right: 20px;
+            background: rgba(20, 20, 20, 0.9);
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(10px);
+            padding: 8px 12px;
+            border-radius: 10px;
+            display: none;
+            align-items: center;
+            gap: 10px;
+            z-index: 150;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+        }
+
+        #search-bar.visible {
+            display: flex;
+        }
+
+        #search-input {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            color: var(--text-color);
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            outline: none;
+            width: 150px;
+        }
+
+        #search-results-count {
+            font-size: 11px;
+            color: var(--text-secondary);
+            min-width: 40px;
+        }
+
+        .separator {
+            width: 1px;
+            height: 20px;
+            background: var(--glass-border);
+            margin: 0 2px;
+        }
+
+        /* Highlight Search Results */
+        .highlight {
+            background-color: rgba(255, 255, 0, 0.4);
+            border-radius: 2px;
+        }
+
+        .highlight.selected {
+            background-color: rgba(255, 150, 0, 0.6);
+        }
+
+        @media print {
+
+            #toolbar,
+            #sidebar,
+            #search-bar {
+                display: none !important;
+            }
+
+            #main-container {
+                display: block !important;
+            }
+
+            #viewer-container {
+                padding: 0 !important;
+                background: white !important;
+            }
+
+            .pdf-page-wrapper {
+                border: none !important;
+                box-shadow: none !important;
+                page-break-after: always;
+            }
+        }
+
+        /* Annotation Canvas */
+        #annotation-canvas {
+            position: absolute;
+            left: 0;
+            top: 0;
+            pointer-events: auto;
+            cursor: crosshair;
+            z-index: 5;
+        }
+
+        /* Annotation Toolbar */
+        #annotation-toolbar {
+            position: fixed;
+            left: 50%;
+            bottom: 20px;
+            transform: translateX(-50%);
+            background: rgba(20, 20, 20, 0.95);
+            backdrop-filter: blur(15px);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 8px 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            z-index: 200;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .annot-btn {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-color);
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .annot-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .annot-btn.active {
+            background: var(--accent-color);
+            color: black;
+        }
+
+        .annot-btn i {
+            width: 18px;
+            height: 18px;
+        }
+
+        .annot-separator {
+            width: 1px;
+            height: 24px;
+            background: var(--glass-border);
+        }
+
+        #annot-color {
+            width: 32px;
+            height: 32px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            background: transparent;
+            padding: 0;
+        }
+
+        #annot-size {
+            width: 60px;
+            accent-color: var(--accent-color);
+        }
+    </style>
+</head>
+
+<body>
+    <div id="loading">
+        <div class="spinner"></div>
+        <div style="font-size: 14px; color: var(--text-secondary)">Preparing Document...</div>
+    </div>
+
+    <div id="toolbar">
+        <div class="toolbar-group">
+            <button class="tool-btn" id="toggle-sidebar" title="Thumbnails"><i
+                    data-lucide="layout-sidebar"></i></button>
+            <div class="separator"></div>
+            <div id="file-name">Document.pdf</div>
+        </div>
+
+        <div class="toolbar-group">
+            <button class="tool-btn" id="prev-page" title="Previous Page"><i data-lucide="chevron-left"></i></button>
+            <div class="page-controls">
+                <input type="text" id="page-num-input" value="1">
+                <span style="opacity: 0.5;">/</span>
+                <span id="page-count">0</span>
+            </div>
+            <button class="tool-btn" id="next-page" title="Next Page"><i data-lucide="chevron-right"></i></button>
+
+            <div class="separator"></div>
+
+            <div class="zoom-controls">
+                <button class="tool-btn small" id="zoom-out"><i data-lucide="minus"></i></button>
+                <span id="zoom-percent">100%</span>
+                <button class="tool-btn small" id="zoom-in"><i data-lucide="plus"></i></button>
+            </div>
+
+            <button class="tool-btn" id="fit-width" title="Fit to Width"><i
+                    data-lucide="stretch-horizontal"></i></button>
+            <button class="tool-btn" id="fit-page" title="Fit to Page"><i data-lucide="maximize"></i></button>
+        </div>
+
+        <div class="toolbar-group">
+            <button class="tool-btn" id="ask-ai-pdf" style="color: var(--accent-color);"
+                title="Ask AI about this PDF"><i data-lucide="sparkles"></i></button>
+            <button class="tool-btn" id="toggle-search" title="Search (Ctrl+F)"><i data-lucide="search"></i></button>
+            <button class="tool-btn" id="rotate-page" title="Rotate"><i data-lucide="rotate-cw"></i></button>
+            <div class="separator"></div>
+            <button class="tool-btn" id="print-pdf" title="Print"><i data-lucide="printer"></i></button>
+            <button class="tool-btn" id="download-pdf" title="Download"><i data-lucide="download"></i></button>
+        </div>
+    </div>
+
+    <!-- Floating Search Bar -->
+    <div id="search-bar">
+        <input type="text" id="search-input" placeholder="Find in document...">
+        <span id="search-results-count">0/0</span>
+        <button class="tool-btn small" id="search-prev"><i data-lucide="chevron-up"></i></button>
+        <button class="tool-btn small" id="search-next"><i data-lucide="chevron-down"></i></button>
+        <button class="tool-btn small" id="close-search"><i data-lucide="x"></i></button>
+    </div>
+
+    <div id="main-container">
+        <div id="sidebar">
+            <!-- Thumbnails will be injected here -->
+        </div>
+        <div id="viewer-container">
+            <div id="pdf-wrapper" class="pdf-page-wrapper">
+                <canvas id="pdf-canvas"></canvas>
+                <canvas id="annotation-canvas"></canvas>
+                <div id="text-layer" class="textLayer"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Annotation Toolbar -->
+    <div id="annotation-toolbar">
+        <button class="annot-btn" id="annot-select" title="Select"><i data-lucide="mouse-pointer-2"></i></button>
+        <button class="annot-btn" id="annot-highlight" title="Highlight"><i data-lucide="highlighter"></i></button>
+        <button class="annot-btn" id="annot-draw" title="Draw"><i data-lucide="pencil"></i></button>
+        <button class="annot-btn" id="annot-text" title="Add Note"><i data-lucide="sticky-note"></i></button>
+        <button class="annot-btn" id="annot-eraser" title="Eraser"><i data-lucide="eraser"></i></button>
+        <div class="annot-separator"></div>
+        <input type="color" id="annot-color" value="#FFEB3B" title="Color">
+        <input type="range" id="annot-size" min="2" max="20" value="4" title="Size">
+        <div class="annot-separator"></div>
+        <button class="annot-btn" id="annot-undo" title="Undo"><i data-lucide="undo-2"></i></button>
+        <button class="annot-btn" id="annot-clear" title="Clear All"><i data-lucide="trash-2"></i></button>
+        <button class="annot-btn" id="annot-save" title="Save Annotations"><i data-lucide="save"></i></button>
+    </div>
+
+    <!-- Page Limit Modal -->
+    <div id="page-limit-modal"
+        style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.7); z-index:2000; align-items:center; justify-content:center; backdrop-filter:blur(5px);">
+        <div
+            style="background:#1e1e1e; padding:24px; border-radius:12px; border:1px solid var(--glass-border); width:300px; box-shadow:0 20px 50px rgba(0,0,0,0.5);">
+            <h3 style="margin-top:0; color:var(--text-color);">Analyze PDF</h3>
+            <p style="color:var(--text-secondary); font-size:13px; margin-bottom:16px;">This document has <span
+                    id="modal-total-pages" style="color:var(--accent-color); font-weight:bold;">0</span> pages. How many
+                pages should AI analyze?</p>
+
+            <div style="display:flex; flex-direction:column; gap:8px;">
+                <label style="font-size:12px; color:var(--text-secondary);">Pages to Scan:</label>
+                <input type="number" id="modal-page-input" value="5" min="1" max="100"
+                    style="background:rgba(255,255,255,0.1); border:1px solid var(--glass-border); color:white; padding:8px; border-radius:6px; outline:none;">
+            </div>
+
+            <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px;">
+                <button id="modal-cancel"
+                    style="background:transparent; border:1px solid var(--glass-border); color:var(--text-secondary); padding:6px 12px; border-radius:6px; cursor:pointer;">Cancel</button>
+                <button id="modal-confirm"
+                    style="background:var(--accent-color); border:none; color:black; padding:6px 12px; border-radius:6px; font-weight:600; cursor:pointer;">Analyze</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="tesseract.min.js"></script>
+    <script type="module" src="pdf-viewer.js"></script>
+    <script>
+        lucide.createIcons();
+    </script>
+</body>
+
+</html>

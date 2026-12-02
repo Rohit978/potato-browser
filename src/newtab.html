@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="paper">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>New Tab</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="newtab.css">
+    <script src="lucide.min.js"></script>
+</head>
+
+<body>
+    <div class="aura-layer"></div>
+    <div class="grid-layer"></div>
+
+    <div class="newtab-wrap">
+        <!-- Top Industrial Telemetry + Instant Studio Palette Switcher -->
+        <header class="top-bar">
+            <div class="telemetry-pill">
+                <span class="pulse-led"></span>
+                <span class="mono-tag">SHIELDS</span>
+                <span><strong id="nt-blocked">0</strong> blocked</span>
+                <span class="sep">/</span>
+                <span><strong id="nt-data">0 KB</strong> saved</span>
+                <span class="sep">/</span>
+                <span><strong id="nt-time">0s</strong> faster</span>
+            </div>
+
+            <div class="top-right">
+                <div class="studio-swatches" id="nt-palette-picker" title="Switch Washi Paper / Dark">
+                    <button class="swatch-dot active" data-palette="paper" title="Washi Paper" style="--sw-a:#f4efe4;--sw-b:#e04819"></button>
+                    <button class="swatch-dot" data-palette="paper-dark" title="Washi Dark" style="--sw-a:#151210;--sw-b:#e8562a"></button>
+                </div>
+                <div id="nt-clock" class="nt-clock"></div>
+            </div>
+        </header>
+
+        <!-- Editorial Hero + Tactile Omnibox -->
+        <main class="hero-center">
+            <div class="greeting-block">
+                <div class="edition-kicker">POTATO // TESS INTELLIGENCE</div>
+                <h1 id="nt-greeting">Good morning.</h1>
+                <p>Navigate anywhere, or press <kbd>Tab</kbd> to think alongside <strong>TESS</strong>.</p>
+            </div>
+
+            <div id="nt-box" class="nt-omnibox">
+                <div class="nt-mode-row">
+                    <div class="nt-mode-switch">
+                        <button id="mode-web-btn" class="mode-pill active" type="button">
+                            <i data-lucide="compass"></i>
+                            <span id="nt-engine-name">Web</span>
+                        </button>
+                        <button id="mode-ai-btn" class="mode-pill" type="button">
+                            <i data-lucide="sparkles"></i>
+                            <span>Ask TESS</span>
+                        </button>
+                    </div>
+                    <span class="keycap-hint">TAB ⇄ MODE</span>
+                </div>
+
+                <div class="nt-input-row">
+                    <input
+                        type="text"
+                        id="nt-input"
+                        placeholder="Enter a URL, search the web, or ask TESS..."
+                        autocomplete="off"
+                        spellcheck="false"
+                        autofocus
+                    >
+                    <button id="nt-submit-btn" class="nt-go-btn" title="Go (Enter)">
+                        <i data-lucide="arrow-up-right"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="prompt-pills">
+                <button class="prompt-chip" data-ai="Give me a concise executive briefing on the latest breakthroughs in AI agents.">
+                    <span class="chip-num">01</span>
+                    <span>AI agent briefing</span>
+                </button>
+                <button class="prompt-chip" data-ai="Help me compare two technical architectures with pros, cons, and trade-offs.">
+                    <span class="chip-num">02</span>
+                    <span>Compare architectures</span>
+                </button>
+                <button class="prompt-chip" data-ai="Draft a concise, high-signal professional email.">
+                    <span class="chip-num">03</span>
+                    <span>Draft sharp email</span>
+                </button>
+                <button class="prompt-chip" data-ai="Help me debug or optimize a piece of code step by step.">
+                    <span class="chip-num">04</span>
+                    <span>Debug &amp; optimize code</span>
+                </button>
+            </div>
+
+            <!-- Pinned Dock -->
+            <section class="shortcuts-section">
+                <div id="shortcuts-grid" class="shortcuts-grid"></div>
+            </section>
+
+            <div style="margin-top:16px;font-size:11.5px;opacity:0.72;text-align:center;font-family:'JetBrains Mono',monospace;">
+                Power Omnibar: <code>!gh</code> <code>!yt</code> <code>!mdn</code> <code>!w</code> <code>!npm</code> · Math <code>sqrt(144)*3</code> · Units <code>100 km to mi</code> · <code>Ctrl+Shift+Z</code> Zen · <code>Shift+Esc</code> Task Manager
+            </div>
+        </main>
+    </div>
+
+    <!-- Add Shortcut Modal -->
+    <div id="shortcut-modal" class="modal-backdrop hidden">
+        <div class="modal-card">
+            <h3>Pin Website</h3>
+            <label>
+                <span>Title</span>
+                <input type="text" id="sc-title-input" placeholder="e.g. Linear">
+            </label>
+            <label>
+                <span>URL</span>
+                <input type="text" id="sc-url-input" placeholder="https://linear.app">
+            </label>
+            <div class="modal-actions">
+                <button id="sc-cancel-btn" class="btn-secondary" type="button">Cancel</button>
+                <button id="sc-save-btn" class="btn-primary" type="button">Pin Site</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const DEFAULT_SHORTCUTS = [
+                { title: 'GitHub', url: 'https://github.com' },
+                { title: 'YouTube', url: 'https://www.youtube.com' },
+                { title: 'Brave Search', url: 'https://search.brave.com' },
+                { title: 'Gmail', url: 'https://mail.google.com' },
+                { title: 'Reddit', url: 'https://www.reddit.com' },
+                { title: 'X', url: 'https://x.com' },
+                { title: 'Hacker News', url: 'https://news.ycombinator.com' }
+            ];
+            const VALID_THEMES = ['paper', 'paper-dark'];
+
+            let aiMode = false;
+            const ntBox = document.getElementById('nt-box');
+            const ntInput = document.getElementById('nt-input');
+            const modeWebBtn = document.getElementById('mode-web-btn');
+            const modeAiBtn = document.getElementById('mode-ai-btn');
+            const engineNameEl = document.getElementById('nt-engine-name');
+
+            function applyLocalPalette(theme) {
+                const next = VALID_THEMES.includes(theme) ? theme : 'paper';
+                document.documentElement.setAttribute('data-theme', next);
+                document.querySelectorAll('.swatch-dot').forEach((btn) => {
+                    btn.classList.toggle('active', btn.dataset.palette === next);
+                });
+            }
+
+            document.querySelectorAll('.swatch-dot').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const p = btn.dataset.palette;
+                    applyLocalPalette(p);
+                    window.potato?.updatePrivacySetting?.('theme', p);
+                });
+            });
+
+            function updateClockAndGreeting() {
+                const now = new Date();
+                const hr = now.getHours();
+                const greet = hr < 12 ? 'Good morning.' : hr < 18 ? 'Good afternoon.' : 'Good evening.';
+                document.getElementById('nt-greeting').textContent = greet;
+                document.getElementById('nt-clock').textContent = now.toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+            }
+            updateClockAndGreeting();
+            setInterval(updateClockAndGreeting, 15000);
+
+            function setMode(nextAi) {
+                aiMode = Boolean(nextAi);
+                ntBox.classList.toggle('ai-active', aiMode);
+                modeWebBtn.classList.toggle('active', !aiMode);
+                modeAiBtn.classList.toggle('active', aiMode);
+                ntInput.placeholder = aiMode
+                    ? 'Ask TESS AI anything, synthesize ideas, or write code...'
+                    : 'Enter a URL, search the web, or ask TESS...';
+                ntInput.focus();
+            }
+
+            modeWebBtn.addEventListener('click', () => setMode(false));
+            modeAiBtn.addEventListener('click', () => setMode(true));
+
+            function handleSubmit() {
+                const raw = ntInput.value.trim();
+                if (!raw) return;
+                const startsAi = /^(\?|\/ai\s+)/i.test(raw);
+                if (aiMode || startsAi) {
+                    const query = raw.replace(/^(\?\s*|\/ai\s+)/i, '').trim();
+                    if (window.potato?.triggerTess) {
+                        window.potato.triggerTess({ query: query || raw });
+                        ntInput.value = '';
+                    }
+                } else if (window.potato?.navigate) {
+                    window.potato.navigate(raw);
+                } else {
+                    window.location.href = raw.includes('.') && !raw.includes(' ')
+                        ? (raw.startsWith('http') ? raw : 'https://' + raw)
+                        : 'https://www.google.com/search?q=' + encodeURIComponent(raw);
+                }
+            }
+
+            ntInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Tab') {
+                    e.preventDefault();
+                    setMode(!aiMode);
+                } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleSubmit();
+                }
+            });
+
+            document.getElementById('nt-submit-btn').addEventListener('click', handleSubmit);
+
+            document.querySelectorAll('.prompt-chip').forEach((chip) => {
+                chip.addEventListener('click', () => {
+                    const prompt = chip.dataset.ai;
+                    if (prompt && window.potato?.triggerTess) {
+                        window.potato.triggerTess({ query: prompt });
+                    }
+                });
+            });
+
+            function getShortcuts() {
+                try {
+                    const raw = localStorage.getItem('potato_shortcuts_v2');
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (Array.isArray(parsed)) return parsed;
+                    }
+                } catch (_e) {}
+                return DEFAULT_SHORTCUTS;
+            }
+
+            function saveShortcuts(list) {
+                localStorage.setItem('potato_shortcuts_v2', JSON.stringify(list));
+            }
+
+            function renderShortcuts() {
+                const grid = document.getElementById('shortcuts-grid');
+                grid.innerHTML = '';
+                const list = getShortcuts();
+
+                list.forEach((sc, idx) => {
+                    let domain = '';
+                    try { domain = new URL(sc.url).hostname; } catch (_e) {}
+                    const tile = document.createElement('a');
+                    tile.className = 'shortcut-tile';
+                    tile.href = sc.url;
+                    tile.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        if (window.potato?.navigate) window.potato.navigate(sc.url);
+                        else window.location.href = sc.url;
+                    });
+
+                    const iconWrap = document.createElement('div');
+                    iconWrap.className = 'shortcut-icon';
+                    const img = document.createElement('img');
+                    img.src = domain ? `https://www.google.com/s2/favicons?domain=${domain}&sz=64` : '';
+                    img.alt = '';
+                    img.onerror = () => {
+                        img.remove();
+                        iconWrap.textContent = (sc.title || '?').charAt(0).toUpperCase();
+                    };
+                    iconWrap.appendChild(img);
+
+                    const label = document.createElement('span');
+                    label.className = 'shortcut-label';
+                    label.textContent = sc.title;
+
+                    const removeBtn = document.createElement('button');
+                    removeBtn.className = 'shortcut-remove';
+                    removeBtn.title = 'Unpin';
+                    removeBtn.textContent = '×';
+                    removeBtn.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        const updated = getShortcuts().filter((_, i) => i !== idx);
+                        saveShortcuts(updated);
+                        renderShortcuts();
+                    });
+
+                    tile.appendChild(iconWrap);
+                    tile.appendChild(label);
+                    tile.appendChild(removeBtn);
+                    grid.appendChild(tile);
+                });
+
+                const addTile = document.createElement('button');
+                addTile.type = 'button';
+                addTile.className = 'shortcut-tile add-tile';
+                addTile.innerHTML = `<div class="shortcut-icon"><i data-lucide="plus"></i></div><span class="shortcut-label">Pin Site</span>`;
+                addTile.addEventListener('click', () => {
+                    document.getElementById('shortcut-modal').classList.remove('hidden');
+                    document.getElementById('sc-title-input').focus();
+                });
+                grid.appendChild(addTile);
+
+                if (window.lucide) window.lucide.createIcons();
+            }
+
+            document.getElementById('sc-cancel-btn').addEventListener('click', () => {
+                document.getElementById('shortcut-modal').classList.add('hidden');
+            });
+
+            document.getElementById('sc-save-btn').addEventListener('click', () => {
+                const title = document.getElementById('sc-title-input').value.trim();
+                let rawUrl = document.getElementById('sc-url-input').value.trim();
+                if (!rawUrl) return;
+                if (!/^https?:\/\//i.test(rawUrl)) rawUrl = 'https://' + rawUrl;
+                const list = getShortcuts();
+                list.push({ title: title || rawUrl.replace(/^https?:\/\//, ''), url: rawUrl });
+                saveShortcuts(list);
+                document.getElementById('sc-title-input').value = '';
+                document.getElementById('sc-url-input').value = '';
+                document.getElementById('shortcut-modal').classList.add('hidden');
+                renderShortcuts();
+            });
+
+            function formatBytes(b) {
+                if (b < 1024) return `${b} B`;
+                if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
+                return `${(b / (1024 * 1024)).toFixed(1)} MB`;
+            }
+
+            function formatTime(ms) {
+                const s = Math.round(ms / 1000);
+                if (s < 60) return `${s}s`;
+                return `${Math.floor(s / 60)}m`;
+            }
+
+            function applyState(st) {
+                if (!st) return;
+                if (st.totalBlocked !== undefined) {
+                    const total = st.totalBlocked || 0;
+                    document.getElementById('nt-blocked').textContent = total.toLocaleString();
+                    document.getElementById('nt-data').textContent = formatBytes(total * 50 * 1024);
+                    document.getElementById('nt-time').textContent = formatTime(total * 50);
+                }
+                if (st.theme) applyLocalPalette(st.theme);
+                if (st.searchEngine) {
+                    const labels = { google: 'Google', brave: 'Brave', duckduckgo: 'DuckDuckGo' };
+                    engineNameEl.textContent = labels[st.searchEngine] || 'Web';
+                }
+            }
+
+            if (window.potato) {
+                window.potato.getShieldsState().then(applyState).catch(() => {});
+                window.potato.onShieldsUpdated(applyState);
+                window.potato.onSettingsUpdated(applyState);
+            }
+
+            renderShortcuts();
+            if (window.lucide) window.lucide.createIcons();
+        })();
+    </script>
+</body>
+
+</html>

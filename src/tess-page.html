@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TESS - Your AI Assistant</title>
+    <link rel="stylesheet" href="tess-page.css">
+    <script src="lucide.min.js"></script>
+</head>
+
+<body>
+    <div class="tess-app">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="tess-avatar">
+                    <div class="avatar-glow"></div>
+                    <span class="avatar-icon">🥔</span>
+                </div>
+                <div class="tess-branding">
+                    <h1>TESS</h1>
+                    <span class="tagline">Your AI Assistant</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <button class="nav-item active" data-section="home">
+                    <i data-lucide="layout-dashboard"></i>
+                    <span>Dashboard</span>
+                </button>
+                <button class="nav-item" data-section="chat">
+                    <i data-lucide="message-circle"></i>
+                    <span>Chat</span>
+                </button>
+                <button class="nav-item" data-section="reminders">
+                    <i data-lucide="bell"></i>
+                    <span>Reminders</span>
+                    <span class="badge" id="reminderBadge">0</span>
+                </button>
+                <button class="nav-item" data-section="prices">
+                    <i data-lucide="trending-down"></i>
+                    <span>Price Tracker</span>
+                </button>
+                <button class="nav-item" data-section="privacy">
+                    <i data-lucide="shield-check"></i>
+                    <span>Privacy</span>
+                </button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="ai-status">
+                    <span class="status-dot online"></span>
+                    <span id="aiStatusText">Online</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="content">
+            <!-- Dashboard Section -->
+            <section class="section" id="section-home">
+                <div class="section-header">
+                    <h2>Welcome back! 👋</h2>
+                    <p class="subtitle">What would you like to do today?</p>
+                </div>
+
+                <div class="quick-actions">
+                    <div class="action-card" data-action="generate-image">
+                        <div class="card-icon gradient-purple">
+                            <i data-lucide="image"></i>
+                        </div>
+                        <h3>Generate Image</h3>
+                        <p>Create AI images from text</p>
+                    </div>
+
+                    <div class="action-card" data-action="set-reminder">
+                        <div class="card-icon gradient-blue">
+                            <i data-lucide="clock"></i>
+                        </div>
+                        <h3>Set Reminder</h3>
+                        <p>Never forget anything</p>
+                    </div>
+
+                    <div class="action-card" data-action="research">
+                        <div class="card-icon gradient-green">
+                            <i data-lucide="search"></i>
+                        </div>
+                        <h3>Deep Research</h3>
+                        <p>Get comprehensive info</p>
+                    </div>
+
+                    <div class="action-card" data-action="compose-email">
+                        <div class="card-icon gradient-orange">
+                            <i data-lucide="mail"></i>
+                        </div>
+                        <h3>Compose Email</h3>
+                        <p>AI-powered drafts</p>
+                    </div>
+
+                    <div class="action-card" data-action="privacy-scan">
+                        <div class="card-icon gradient-red">
+                            <i data-lucide="shield"></i>
+                        </div>
+                        <h3>Privacy Scan</h3>
+                        <p>Check page security</p>
+                    </div>
+
+                    <div class="action-card" data-action="translate">
+                        <div class="card-icon gradient-teal">
+                            <i data-lucide="languages"></i>
+                        </div>
+                        <h3>Translate</h3>
+                        <p>Multi-language support</p>
+                    </div>
+                </div>
+
+                <div class="stats-row">
+                    <div class="stat-card">
+                        <span class="stat-value" id="statReminders">0</span>
+                        <span class="stat-label">Active Reminders</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-value" id="statTracked">0</span>
+                        <span class="stat-label">Tracked Prices</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-value" id="statChats">0</span>
+                        <span class="stat-label">Conversations</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Chat Section -->
+            <section class="section hidden" id="section-chat">
+                <div class="chat-container">
+                    <div class="chat-messages" id="chatMessages">
+                        <div class="message tess">
+                            <div class="message-avatar">🥔</div>
+                            <div class="message-content">
+                                <p>Hi there! I'm TESS, your personal AI assistant. 💫</p>
+                                <p>I can help you with images, reminders, research, translations, and much more. What
+                                    would you like to do?</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="chat-input-area">
+                        <div class="chat-input-wrapper">
+                            <input type="text" id="chatInput" placeholder="Ask TESS anything..." autocomplete="off">
+                            <button class="send-btn" id="sendBtn">
+                                <i data-lucide="send"></i>
+                            </button>
+                        </div>
+                        <div class="chat-suggestions">
+                            <button class="suggestion">Generate an image of a sunset</button>
+                            <button class="suggestion">Remind me in 1 hour</button>
+                            <button class="suggestion">Research AI trends</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Reminders Section -->
+            <section class="section hidden" id="section-reminders">
+                <div class="section-header">
+                    <h2>⏰ Your Reminders</h2>
+                    <button class="btn-primary" id="newReminderBtn">
+                        <i data-lucide="plus"></i> New Reminder
+                    </button>
+                </div>
+
+                <div class="reminders-list" id="remindersList">
+                    <div class="empty-state">
+                        <i data-lucide="bell-off"></i>
+                        <h3>No reminders yet</h3>
+                        <p>Say "Remind me to..." in chat to create one!</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Price Tracker Section -->
+            <section class="section hidden" id="section-prices">
+                <div class="section-header">
+                    <h2>💰 Price Tracker</h2>
+                    <p class="subtitle">Track prices and get alerts on drops</p>
+                </div>
+
+                <div class="prices-list" id="pricesList">
+                    <div class="empty-state">
+                        <i data-lucide="tag"></i>
+                        <h3>No products tracked</h3>
+                        <p>Visit a product page and say "Track this price"</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Privacy Section -->
+            <section class="section hidden" id="section-privacy">
+                <div class="section-header">
+                    <h2>🔒 Privacy Dashboard</h2>
+                    <p class="subtitle">Monitor and protect your browsing privacy</p>
+                </div>
+
+                <div class="privacy-stats">
+                    <div class="privacy-card">
+                        <div class="privacy-score">
+                            <span class="score-value" id="privacyScore">--</span>
+                            <span class="score-label">Average Score</span>
+                        </div>
+                    </div>
+                    <div class="privacy-card">
+                        <span class="big-number" id="trackersBlocked">0</span>
+                        <span class="card-label">Trackers Blocked</span>
+                    </div>
+                    <div class="privacy-card">
+                        <span class="big-number" id="scansPerformed">0</span>
+                        <span class="card-label">Scans Performed</span>
+                    </div>
+                </div>
+
+                <div class="privacy-tip">
+                    <i data-lucide="lightbulb"></i>
+                    <p>Tip: Say "Scan this page's privacy" on any website to analyze its trackers!</p>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="tess-page.js"></script>
+</body>
+
+</html>

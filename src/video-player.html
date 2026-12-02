@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Potato Player</title>
+    <link rel="stylesheet" href="index.css"> <!-- Base styles -->
+    <link rel="stylesheet" href="video-player.css">
+    <script src="lucide.min.js"></script>
+</head>
+
+<body class="potato-player-body">
+
+    <div class="app-container">
+        <!-- Header / Top Bar -->
+        <header class="player-header">
+            <div class="logo-area">
+                <span class="potato-icon">🥔</span>
+                <h1>Potato Player</h1>
+            </div>
+            <button id="add-file-btn" class="icon-btn" title="Add Video">
+                <i data-lucide="plus"></i>
+            </button>
+        </header>
+
+        <!-- Main Content: Video & Playlist -->
+        <main class="player-main">
+            <!-- Video Area -->
+            <section class="video-section" id="video-container">
+                <div class="placeholder-state" id="placeholder">
+                    <i data-lucide="film" class="big-icon"></i>
+                    <h2>Drop a video here</h2>
+                    <p>or click "+" to add files</p>
+                </div>
+
+                <video id="main-video" class="hidden"></video>
+
+                <!-- Custom Controls Overlay -->
+                <!-- We will implement custom controls to ensure consistency and features -->
+                <div class="video-controls hidden" id="custom-controls">
+                    <!-- Progress Bar -->
+                    <div class="progress-container">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progress-fill"></div>
+                        </div>
+                        <input type="range" min="0" max="100" value="0" class="seek-slider" id="seek-slider">
+                    </div>
+
+                    <div class="controls-row">
+                        <div class="left-controls">
+                            <button id="play-pause-btn" class="control-btn"><i data-lucide="play"></i></button>
+                            <div class="volume-container">
+                                <button id="volume-btn" class="control-btn"><i data-lucide="volume-2"></i></button>
+                                <input type="range" min="0" max="1" step="0.05" value="1" class="volume-slider"
+                                    id="volume-slider">
+                            </div>
+                            <span class="time-display">
+                                <span id="current-time">0:00</span> / <span id="duration">0:00</span>
+                            </span>
+                        </div>
+
+                        <div class="right-controls">
+                            <button id="pip-btn" class="control-btn" title="Picture in Picture"><i
+                                    data-lucide="pip"></i></button>
+                            <button id="fullscreen-btn" class="control-btn" title="Fullscreen"><i
+                                    data-lucide="maximize"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Playlist Sidebar -->
+            <aside class="playlist-sidebar">
+                <div class="playlist-header">
+                    <h3>Queue</h3>
+                    <button id="clear-playlist-btn" class="text-btn">Clear</button>
+                </div>
+                <div class="playlist-items" id="playlist-container">
+                    <!-- Javascript will populate this -->
+                </div>
+            </aside>
+        </main>
+    </div>
+
+    <script src="video-player.js"></script>
+    <script>
+        lucide.createIcons();
+    </script>
+</body>
+
+</html>

@@ -1,11 +1,12 @@
 {
     "name": "potato-browser",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "author": "Rohit",
-    "description": "A modern, privacy-focused browser built with Electron.",
+    "description": "A modern, privacy-focused, AI-first browser built with Electron.",
     "main": "main.js",
     "scripts": {
-        "start": "electron .",
+        "start": "node -e \"delete process.env.ELECTRON_RUN_AS_NODE; require('child_process').spawn(require('electron'), ['.', '--no-sandbox'], { stdio: 'inherit' }).on('exit', c => process.exit(c || 0))\"",
+        "smoke": "node -e \"delete process.env.ELECTRON_RUN_AS_NODE; require('child_process').spawn(require('electron'), ['.', '--smoke-test', '--no-sandbox'], { stdio: 'inherit' }).on('exit', c => process.exit(c || 0))\"",
         "dist": "electron-builder"
     },
     "build": {
@@ -21,19 +22,9 @@
             ],
             "icon": "assets/icon.png"
         },
-        "appx": {
-            "applicationId": "PotatoBrowser",
-            "identityName": "PotatoBrowser",
-            "publisher": "CN=PotatoBrowser",
-            "publisherDisplayName": "Potato Browser Team"
-        },
         "files": [
             "**/*",
-            "!dist/**/*",
-            "!dist.zip",
-            "!potato_browser.zip",
-            "!mobile/**/*",
-            "!potato_browser/**/*",
+            "!build_out/**/*",
             "!node_modules/*/.cache"
         ]
     },
@@ -46,6 +37,7 @@
         "jspdf": "^4.0.0",
         "lucide": "^0.562.0",
         "pdfjs-dist": "^5.4.530",
+        "qrcode": "^1.5.4",
         "tesseract.js": "^7.0.0"
     },
     "devDependencies": {

@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search | POTATO</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=Outfit:wght@400;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="search.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+
+<body>
+
+
+    <div class="search-page">
+        <!-- Header with Search Bar -->
+        <header class="search-header">
+            <div class="header-left">
+                <a href="potato://landing" class="logo-link">
+                    <span class="logo-icon"><i data-lucide="layout-grid"></i></span>
+                    <span class="logo-text">POTATO</span>
+                </a>
+            </div>
+            <div class="header-search">
+                <div class="search-input-wrapper">
+                    <i data-lucide="search" class="search-icon"></i>
+                    <input type="text" id="search-input" class="header-search-input"
+                        placeholder="Search or ask TESS...">
+                    <button id="tess-btn" class="tess-search-btn" title="Ask TESS AI">
+                        <i data-lucide="sparkles"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="header-right">
+                <button id="ai-toggle" class="ai-mode-btn">
+                    <i data-lucide="bot"></i>
+                    <span>TESS</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Navigation Bar -->
+        <nav class="main-nav">
+            <div class="nav-left">
+                <button class="nav-btn" id="back-btn" title="Go Back">
+                    <i data-lucide="arrow-left"></i>
+                </button>
+                <button class="nav-btn" id="forward-btn" title="Go Forward">
+                    <i data-lucide="arrow-right"></i>
+                </button>
+                <button class="nav-btn" id="refresh-btn" title="Refresh">
+                    <i data-lucide="rotate-cw"></i>
+                </button>
+                <button class="nav-btn" id="home-btn" title="Home">
+                    <i data-lucide="home"></i>
+                </button>
+            </div>
+            <div class="nav-url-bar">
+                <i data-lucide="globe" class="url-icon"></i>
+                <input type="text" id="url-input" class="url-input" placeholder="Enter URL or search...">
+                <button class="nav-btn" id="go-btn" title="Go">
+                    <i data-lucide="corner-down-left"></i>
+                </button>
+            </div>
+            <div class="nav-right">
+                <button class="nav-btn" id="bookmark-btn" title="Bookmarks">
+                    <i data-lucide="bookmark"></i>
+                </button>
+                <button class="nav-btn" id="history-btn" title="History">
+                    <i data-lucide="clock"></i>
+                </button>
+                <button class="nav-btn active" id="tess-nav-btn" title="TESS AI">
+                    <i data-lucide="sparkles"></i>
+                </button>
+            </div>
+        </nav>
+
+        <!-- Filter Tabs -->
+        <nav class="filter-tabs">
+            <button class="filter-tab active" data-type="all">
+                <i data-lucide="globe"></i> All
+            </button>
+            <button class="filter-tab" data-type="images">
+                <i data-lucide="image"></i> Images
+            </button>
+            <button class="filter-tab" data-type="news">
+                <i data-lucide="newspaper"></i> News
+            </button>
+            <button class="filter-tab" data-type="videos">
+                <i data-lucide="video"></i> Videos
+            </button>
+        </nav>
+
+        <!-- History Panel (hidden by default) -->
+        <aside id="history-panel" class="history-panel hidden">
+            <div class="panel-header">
+                <h3><i data-lucide="clock"></i> Browsing History</h3>
+                <button id="close-history" class="close-btn">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            <div class="panel-search">
+                <input type="text" id="history-search" placeholder="Search history...">
+            </div>
+            <div id="history-list" class="history-list">
+                <!-- History items will be injected here -->
+            </div>
+            <div class="panel-footer">
+                <button id="clear-history-btn" class="danger-btn">
+                    <i data-lucide="trash-2"></i> Clear History
+                </button>
+                <button id="analyze-history-btn" class="tess-btn-small">
+                    <i data-lucide="sparkles"></i> Ask TESS
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="search-content">
+            <!-- AI Answer Section (optional, shows when TESS has an answer) -->
+            <div id="ai-answer" class="ai-answer-card hidden">
+                <div class="ai-answer-header">
+                    <div class="ai-indicator">
+                        <div class="ai-core"></div>
+                        <div class="ai-ring"></div>
+                    </div>
+                    <span class="ai-label">TESS AI Answer</span>
+                </div>
+                <div id="ai-answer-content" class="ai-answer-body">
+                    <!-- AI response appears here -->
+                </div>
+            </div>
+
+            <!-- Search Results -->
+            <div id="results-container" class="results-container">
+                <!-- Results will be injected here -->
+                <div class="loading-skeleton">
+                    <div class="skeleton-card"></div>
+                    <div class="skeleton-card"></div>
+                    <div class="skeleton-card"></div>
+                </div>
+            </div>
+
+            <!-- No Results State -->
+            <div id="no-results" class="no-results hidden">
+                <i data-lucide="search-x"></i>
+                <h3>No results found</h3>
+                <p>Try different keywords or ask TESS for help</p>
+            </div>
+        </main>
+
+        <!-- TESS Sidebar (hidden by default) -->
+        <aside id="tess-sidebar" class="tess-sidebar hidden">
+            <div class="sidebar-header">
+                <div class="tess-branding">
+                    <div class="tess-status"></div>
+                    <span>TESS AI</span>
+                </div>
+                <button id="close-sidebar" class="close-btn">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            <div id="tess-chat" class="tess-chat">
+                <div class="chat-bubble ai">
+                    Ask me anything about your search or the web!
+                </div>
+            </div>
+            <div class="tess-input-area">
+                <div class="chat-input-wrapper">
+                    <input type="text" id="tess-input" placeholder="Ask TESS...">
+                    <button id="tess-send">
+                        <i data-lucide="send"></i>
+                    </button>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+        // Get query from URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const query = urlParams.get('q') || '';
+        const searchInput = document.getElementById('search-input');
+        searchInput.value = query;
+
+        // Groq API Configuration
+        const GROQ_API_KEY = 'YOUR_GROQ_API_KEY';
+        const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
+        const GROQ_MODEL = 'llama-3.3-70b-versatile';
+
+        // Search functionality
+        async function performSearch(searchQuery, type = 'all') {
+            const resultsContainer = document.getElementById('results-container');
+            const noResults = document.getElementById('no-results');
+
+            if (!searchQuery.trim()) {
+                resultsContainer.innerHTML = '<p class="hint">Enter a search query above</p>';
+                return;
+            }
+
+            // Show loading
+            resultsContainer.innerHTML = `
+                <div class="loading-skeleton">
+                    <div class="skeleton-card"></div>
+                    <div class="skeleton-card"></div>
+                    <div class="skeleton-card"></div>
+                </div>
+            `;
+            noResults.classList.add('hidden');
+
+            try {
+                // Use DuckDuckGo HTML search (via proxy or direct)
+                // For now, we'll use a simple approach with Google Custom Search appearance
+                const results = await fetchSearchResults(searchQuery, type);
+                displayResults(results);
+
+                // Trigger AI Answer concurrently for agentic actions/summaries
+                getAIAnswer(searchQuery);
+            } catch (error) {
+                console.error('Search error:', error);
+                resultsContainer.innerHTML = `
+                    <div class="error-state">
+                        <i data-lucide="alert-circle"></i>
+                        <p>Search failed. Please try again.</p>
+                    </div>
+                `;
+                lucide.createIcons();
+            }
+        }
+
+        async function fetchSearchResults(query, type) {
+            // Enhanced Google results integration within POTATO UI
+            const results = [];
+
+            // 1. Primary Google Web Search (Featured)
+            results.push({
+                title: `${query} - Official Google Search`,
+                url: `https://www.google.com/search?q=${encodeURIComponent(query)}`,
+                snippet: `View all matching web pages, maps, and local results for "${query}" via Google.`,
+                source: 'Google Search',
+                isInstant: true
+            });
+
+            // 2. Specialized Google Verticals
+            results.push(
+                {
+                    title: `Images for "${query}"`,
+                    url: `https://www.google.com/search?q=${encodeURIComponent(query)}&tbm=isch`,
+                    snippet: `High-quality photos, graphics, and visual insights for "${query}".`,
+                    source: 'Google Images'
+                },
+                {
+                    title: `Trending News: ${query}`,
+                    url: `https://www.google.com/search?q=${encodeURIComponent(query)}&tbm=nws`,
+                    snippet: `Latest headlines, articles, and breaking news updates related to "${query}".`,
+                    source: 'Google News'
+                },
+                {
+                    title: `Videos of "${query}"`,
+                    url: `https://www.google.com/search?q=${encodeURIComponent(query)}&tbm=vid`,
+                    snippet: `Top video results, clips, and highlights associated with "${query}".`,
+                    source: 'Google Videos'
+                }
+            );
+
+            // 3. Knowledge Graph Fallback (TESS Insight)
+            try {
+                const ddgUrl = `https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1`;
+                const response = await fetch(ddgUrl);
+                const data = await response.json();
+
+                if (data.AbstractText) {
+                    results.splice(1, 0, {
+                        title: data.Heading || query,
+                        url: data.AbstractURL || '#',
+                        snippet: data.AbstractText,
+                        source: 'TESS Quick Info'
+                    });
+                }
+            } catch (e) {
+                console.warn('Background insight provider offline.');
+            }
+
+            // 4. Research Sources
+            results.push(
+                {
+                    title: `Research "${query}" on Wikipedia`,
+                    url: `https://en.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(query)}`,
+                    snippet: `Indepth scholarly information and community-sourced facts about "${query}".`,
+                    source: 'Wikipedia'
+                },
+                {
+                    title: `Discussions on Reddit about "${query}"`,
+                    url: `https://www.reddit.com/search/?q=${encodeURIComponent(query)}`,
+                    snippet: `Real-time user experiences, discussions, and threads regarding "${query}".`,
+                    source: 'Reddit'
+                }
+            );
+
+            return results;
+        }
+
+        function displayResults(results) {
+            const resultsContainer = document.getElementById('results-container');
+            const noResults = document.getElementById('no-results');
+
+            if (results.length === 0) {
+                resultsContainer.innerHTML = '';
+                noResults.classList.remove('hidden');
+                return;
+            }
+
+            noResults.classList.add('hidden');
+            resultsContainer.innerHTML = results.map((result, index) => `
+                <a href="${result.url}" class="result-card ${result.isInstant ? 'instant-answer' : ''}" style="animation-delay: ${index * 0.05}s">
+                    <div class="result-header">
+                        <span class="result-source">${result.source}</span>
+                        <span class="result-url">${new URL(result.url).hostname}</span>
+                    </div>
+                    <h3 class="result-title">${result.title}</h3>
+                    <p class="result-snippet">${result.snippet}</p>
+                </a>
+            `).join('');
+
+            lucide.createIcons();
+        }
+
+        // AI Answer functionality
+        let isAiProcessing = false;
+        async function getAIAnswer(query) {
+            if (isAiProcessing) return;
+            isAiProcessing = true;
+            const aiAnswer = document.getElementById('ai-answer');
+            const aiContent = document.getElementById('ai-answer-content');
+
+            aiAnswer.classList.remove('hidden');
+            aiContent.innerHTML = '<p class="thinking">TESS is thinking...</p>';
+
+            try {
+                const systemPrompt = `You are TESS, the AI AGENT for POTATO Browser.
+If the user wants you to do something (book, buy, open, search), you MUST respond ONLY with a JSON object.
+ACTIONS:
+- {"action": "navigate", "params": {"url": "..."}}
+- {"action": "search", "params": {"query": "..."}}
+
+Current URL: ${window.location.href}
+User Prompt: ${query}`;
+
+                const response = await fetch(GROQ_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${GROQ_API_KEY}`
+                    },
+                    body: JSON.stringify({
+                        model: GROQ_MODEL,
+                        messages: [
+                            { role: 'system', content: systemPrompt },
+                            { role: 'user', content: query }
+                        ],
+                        stream: true
+                    })
+                });
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let fullResponse = '';
+                aiContent.innerHTML = '';
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    const chunk = decoder.decode(value, { stream: true });
+                    const lines = chunk.split('\n').filter(line => line.trim() && line.startsWith('data:'));
+
+                    for (const line of lines) {
+                        const jsonStr = line.replace('data: ', '').trim();
+                        if (jsonStr === '[DONE]') continue;
+
+                        try {
+                            const json = JSON.parse(jsonStr);
+                            const content = json.choices?.[0]?.delta?.content;
+                            if (content) {
+                                fullResponse += content;
+                                if (fullResponse.trim().startsWith('{')) {
+                                    aiContent.innerHTML = '<p class="thinking">Executing action...</p>';
+                                } else {
+                                    aiContent.innerHTML = formatMarkdown(fullResponse);
+                                }
+                            }
+                        } catch (e) { }
+                    }
+                }
+
+                // Handle JSON action if present
+                const jsonMatch = fullResponse.match(/\{[\s\S]*\}/);
+                if (jsonMatch) {
+                    try {
+                        const actionData = JSON.parse(jsonMatch[0]);
+                        if (actionData.action === 'navigate' && actionData.params.url) {
+                            if (window.location.href !== actionData.params.url) {
+                                window.location.href = actionData.params.url;
+                            }
+                        } else if (actionData.action === 'search' && actionData.params.query) {
+                            const newSearchUrl = `potato://search?q=${encodeURIComponent(actionData.params.query)}`;
+                            const currentQuery = new URLSearchParams(window.location.search).get('q');
+                            if (actionData.params.query.toLowerCase() !== currentQuery?.toLowerCase()) {
+                                window.location.href = newSearchUrl;
+                            }
+                        }
+                    } catch (e) { }
+                }
+            } catch (error) {
+                console.error('AI Error:', error);
+                aiContent.innerHTML = '<p class="error">Could not get AI answer. Try again later.</p>';
+            } finally {
+                isAiProcessing = false;
+            }
+        }
+
+        function formatMarkdown(text) {
+            // Simple markdown formatting
+            return text
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                .replace(/`(.*?)`/g, '<code>$1</code>')
+                .replace(/\n/g, '<br>');
+        }
+
+        // Event Listeners
+        searchInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                const query = searchInput.value.trim();
+                if (query) {
+                    const isUrl = query.startsWith('http') || (query.includes('.') && !query.includes(' '));
+                    if (isUrl) {
+                        window.location.href = query.startsWith('http') ? query : 'https://' + query;
+                    } else {
+                        // Update current search without full reload
+                        history.pushState({}, '', `?q=${encodeURIComponent(query)}`);
+                        performSearch(query);
+                    }
+                }
+            }
+        });
+
+        document.getElementById('tess-btn').addEventListener('click', () => {
+            const q = searchInput.value.trim();
+            if (q) getAIAnswer(q);
+        });
+
+        document.getElementById('ai-toggle').addEventListener('click', () => {
+            document.getElementById('tess-sidebar').classList.toggle('hidden');
+        });
+
+        document.getElementById('close-sidebar').addEventListener('click', () => {
+            document.getElementById('tess-sidebar').classList.add('hidden');
+        });
+
+        // Navigation Bar Logic
+        const navUrlInput = document.getElementById('url-input');
+        const goBtn = document.getElementById('go-btn');
+        const internalBackBtn = document.getElementById('back-btn');
+        const internalForwardBtn = document.getElementById('forward-btn');
+        const internalRefreshBtn = document.getElementById('refresh-btn');
+        const internalHomeBtn = document.getElementById('home-btn');
+
+        if (navUrlInput) {
+            navUrlInput.value = `potato://search?q=${query}`;
+
+            const handleNav = () => {
+                const query = navUrlInput.value.trim();
+                if (query) {
+                    const lowQuery = query.toLowerCase();
+                    const isTess = query.startsWith('?') || lowQuery.startsWith('tess ') || lowQuery.startsWith('hey tess ');
+
+                    if (isTess) {
+                        // Forward to AI
+                        let tessQuery = query;
+                        if (query.startsWith('?')) tessQuery = query.substring(1);
+                        else if (lowQuery.startsWith('tess ')) tessQuery = query.substring(5);
+                        else if (lowQuery.startsWith('hey tess ')) tessQuery = query.substring(9);
+
+                        if (typeof getAIAnswer === 'function') getAIAnswer(tessQuery.trim());
+                    } else {
+                        const isUrl = query.startsWith('http') || (query.includes('.') && !query.includes(' '));
+                        if (isUrl) {
+                            window.location.href = query.startsWith('http') ? query : 'https://' + query;
+                        } else if (query.startsWith('potato://')) {
+                            window.location.href = query;
+                        } else {
+                            window.location.href = `potato://search?q=${encodeURIComponent(query)}`;
+                        }
+                    }
+                }
+            };
+
+            navUrlInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleNav(); });
+            goBtn.addEventListener('click', handleNav);
+        }
+
+        internalBackBtn.addEventListener('click', () => history.back());
+        internalForwardBtn.addEventListener('click', () => history.forward());
+        internalRefreshBtn.addEventListener('click', () => location.reload());
+        internalHomeBtn.addEventListener('click', () => window.location.href = 'potato://landing');
+
+        // Filter tabs
+        document.querySelectorAll('.filter-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                performSearch(searchInput.value, tab.dataset.type);
+            });
+        });
+
+        // TESS Sidebar chat
+        document.getElementById('tess-send').addEventListener('click', sendTessMessage);
+        document.getElementById('tess-input').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') sendTessMessage();
+        });
+
+        async function sendTessMessage() {
+            const input = document.getElementById('tess-input');
+            const chat = document.getElementById('tess-chat');
+            const msg = input.value.trim();
+            if (!msg) return;
+
+            chat.innerHTML += `<div class="chat-bubble user">${msg}</div>`;
+            input.value = '';
+
+            const responseDiv = document.createElement('div');
+            responseDiv.className = 'chat-bubble ai';
+            responseDiv.innerHTML = 'Thinking...';
+            chat.appendChild(responseDiv);
+            chat.scrollTop = chat.scrollHeight;
+
+            try {
+                const systemPrompt = `You are TESS, the AI AGENT for POTATO Browser. 
+IDENTITY: You were built by the POTATO Browser team. You are NOT from Meta.
+AESTHETIC: High-tech, potato gold tones.
+ACTIONS:
+- {"action": "navigate", "params": {"url": "..."}}
+- {"action": "search", "params": {"query": "..."}}
+- {"action": "go_back"}
+- {"action": "go_forward"}
+- {"action": "reload"}
+
+Current URL: ${window.location.href}
+Thought: Include a "thought" field in JSON.`;
+
+                const response = await fetch(GROQ_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${GROQ_API_KEY}`
+                    },
+                    body: JSON.stringify({
+                        model: GROQ_MODEL,
+                        messages: [
+                            { role: 'system', content: systemPrompt },
+                            { role: 'user', content: msg }
+                        ],
+                        stream: true
+                    })
+                });
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let fullResponse = '';
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    const chunk = decoder.decode(value, { stream: true });
+                    const lines = chunk.split('\n').filter(line => line.trim() && line.startsWith('data:'));
+
+                    for (const line of lines) {
+                        const jsonStr = line.replace('data: ', '').trim();
+                        if (jsonStr === '[DONE]') continue;
+                        try {
+                            const json = JSON.parse(jsonStr);
+                            const content = json.choices?.[0]?.delta?.content;
+                            if (content) {
+                                fullResponse += content;
+                                if (fullResponse.trim().startsWith('{')) {
+                                    responseDiv.innerHTML = '<em>TESS is acting...</em>';
+                                } else {
+                                    responseDiv.innerHTML = formatMarkdown(fullResponse);
+                                }
+                                chat.scrollTop = chat.scrollHeight;
+                            }
+                        } catch (e) { }
+                    }
+                }
+
+                // Handle JSON action
+                const jsonMatch = fullResponse.match(/\{[\s\S]*\}/);
+                if (jsonMatch) {
+                    try {
+                        const actionData = JSON.parse(jsonMatch[0]);
+                        responseDiv.innerHTML = `<em>${actionData.thought || 'Executing action...'}</em>`;
+
+                        switch (actionData.action) {
+                            case 'navigate': window.location.href = actionData.params.url; break;
+                            case 'search': window.location.href = `potato://search?q=${encodeURIComponent(actionData.params.query)}`; break;
+                            case 'go_back': history.back(); break;
+                            case 'go_forward': history.forward(); break;
+                            case 'reload': location.reload(); break;
+                        }
+                    } catch (e) { }
+                }
+            } catch (error) {
+                responseDiv.innerHTML = 'Sorry, I encountered an error.';
+            }
+        }
+
+
+
+        // Initialize
+        lucide.createIcons();
+        if (query) {
+            performSearch(query);
+        }
+
+        // ============================================
+        // Navigation Bar Functionality
+        // ============================================
+        const urlInput = document.getElementById('url-input');
+        urlInput.value = `potato://search${query ? '?q=' + encodeURIComponent(query) : ''}`;
+
+        document.getElementById('back-btn').addEventListener('click', () => {
+            window.history.back();
+        });
+
+        document.getElementById('forward-btn').addEventListener('click', () => {
+            window.history.forward();
+        });
+
+        document.getElementById('refresh-btn').addEventListener('click', () => {
+            window.location.reload();
+        });
+
+        document.getElementById('home-btn').addEventListener('click', () => {
+            window.location.href = 'potato://landing';
+        });
+
+        document.getElementById('go-btn').addEventListener('click', navigateToUrl);
+        urlInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') navigateToUrl();
+        });
+
+        function navigateToUrl() {
+            let url = urlInput.value.trim();
+            if (!url) return;
+
+            if (url.startsWith('potato://')) {
+                window.location.href = url;
+            } else if (url.startsWith('http://') || url.startsWith('https://')) {
+                window.location.href = url;
+            } else if (url.includes('.') && !url.includes(' ')) {
+                window.location.href = 'https://' + url;
+            } else {
+                // Treat as search query
+                window.location.href = `potato://search?q=${encodeURIComponent(url)}`;
+            }
+        }
+
+        // ============================================
+        // History Panel Functionality
+        // ============================================
+        const historyPanel = document.getElementById('history-panel');
+        const historyList = document.getElementById('history-list');
+        const historySearch = document.getElementById('history-search');
+
+        document.getElementById('history-btn').addEventListener('click', async () => {
+            historyPanel.classList.toggle('hidden');
+            if (!historyPanel.classList.contains('hidden')) {
+                await loadHistory();
+            }
+        });
+
+        document.getElementById('close-history').addEventListener('click', () => {
+            historyPanel.classList.add('hidden');
+        });
+
+        async function loadHistory() {
+            historyList.innerHTML = '<p class="empty-history">Loading...</p>';
+
+            try {
+                // Try to use window.potato API if available
+                let history = [];
+                if (typeof window.potato?.getHistory === 'function') {
+                    history = await window.potato.getHistory(50);
+                }
+
+                if (history.length === 0) {
+                    historyList.innerHTML = `
+                        <div class="empty-history">
+                            <i data-lucide="clock"></i>
+                            <p>No browsing history yet</p>
+                        </div>
+                    `;
+                    lucide.createIcons();
+                    return;
+                }
+
+                displayHistoryItems(history);
+            } catch (e) {
+                console.error('Failed to load history:', e);
+                historyList.innerHTML = '<p class="empty-history">Could not load history</p>';
+            }
+        }
+
+        function displayHistoryItems(history) {
+            historyList.innerHTML = history.map(item => {
+                const time = new Date(item.timestamp).toLocaleString();
+                const shortUrl = item.url.length > 50 ? item.url.substring(0, 50) + '...' : item.url;
+                return `
+                    <div class="history-item" data-url="${item.url}">
+                        <div class="history-item-title">${item.title || 'Untitled'}</div>
+                        <div class="history-item-url">${shortUrl}</div>
+                        <div class="history-item-time">${time}</div>
+                    </div>
+                `;
+            }).join('');
+
+            // Add click handlers
+            historyList.querySelectorAll('.history-item').forEach(item => {
+                item.addEventListener('click', () => {
+                    window.location.href = item.dataset.url;
+                });
+            });
+        }
+
+        // Smart History Search (AI Powered)
+        window.smartHistorySearch = async function (query) {
+            historyPanel.classList.remove('hidden');
+            historyList.innerHTML = '<p class="empty-history">TESS is searching your memories...</p>';
+
+            try {
+                let historyData = [];
+                if (typeof window.potato?.getHistory === 'function') {
+                    historyData = await window.potato.getHistory(200);
+                }
+
+                // Use TESS to filter history
+                const analysisPrompt = `Find history entries related to this query: "${query}"
+History Data: ${JSON.stringify(historyData.map(h => ({ title: h.title, url: h.url, time: h.timestamp })))}
+Return ONLY a JSON array of indices from the history data that match. Example: [0, 5, 12]`;
+
+                const response = await fetch(GROQ_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${GROQ_API_KEY}`
+                    },
+                    body: JSON.stringify({
+                        model: GROQ_MODEL,
+                        messages: [
+                            { role: 'system', content: 'You are a history search specialist. Return only JSON indices.' },
+                            { role: 'user', content: analysisPrompt }
+                        ]
+                    })
+                });
+
+                const data = await response.json();
+                const content = data.choices[0].message.content;
+                const indicesMatch = content.match(/\[.*\]/);
+
+                if (indicesMatch) {
+                    const indices = JSON.parse(indicesMatch[0]);
+                    const filteredHistory = indices.map(idx => historyData[idx]).filter(Boolean);
+                    displayHistoryItems(filteredHistory);
+                    if (filteredHistory.length === 0) {
+                        historyList.innerHTML = '<p class="empty-history">TESS couldn\'t find any matching memories.</p>';
+                    }
+                } else {
+                    historyList.innerHTML = '<p class="empty-history">Smart search failed to parse results.</p>';
+                }
+            } catch (e) {
+                console.error('Smart history search failed:', e);
+                historyList.innerHTML = '<p class="empty-history">Smart search encountered an error.</p>';
+            }
+        };
+
+        // History search
+        historySearch.addEventListener('input', async () => {
+            const searchQuery = historySearch.value.trim();
+            if (searchQuery.length < 2) {
+                await loadHistory();
+                return;
+            }
+
+            try {
+                if (typeof window.potato?.searchHistory === 'function') {
+                    const results = await window.potato.searchHistory(searchQuery);
+                    displayHistoryItems(results);
+                }
+            } catch (e) {
+                console.error('History search failed:', e);
+            }
+        });
+
+        // Clear history
+        document.getElementById('clear-history-btn').addEventListener('click', () => {
+            if (confirm('Are you sure you want to clear all browsing history?')) {
+                if (typeof window.potato?.clearHistory === 'function') {
+                    window.potato.clearHistory();
+                }
+                historyList.innerHTML = `
+                    <div class="empty-history">
+                        <i data-lucide="check-circle"></i>
+                        <p>History cleared</p>
+                    </div>
+                `;
+                lucide.createIcons();
+            }
+        });
+
+        // Ask TESS about history
+        document.getElementById('analyze-history-btn').addEventListener('click', async () => {
+            try {
+                let historyData = { totalVisits: 0, topSites: [], recentUrls: [] };
+                if (typeof window.potato?.getHistoryForTess === 'function') {
+                    historyData = await window.potato.getHistoryForTess();
+                }
+
+                const tessSidebar = document.getElementById('tess-sidebar');
+                const tessChat = document.getElementById('tess-chat');
+
+                tessSidebar.classList.remove('hidden');
+                historyPanel.classList.add('hidden');
+
+                const analysisPrompt = `Analyze my browsing history and give insights:
+Total pages visited: ${historyData.totalVisits}
+Top sites: ${historyData.topSites.map(s => `${s.domain} (${s.visits} visits)`).join(', ')}
+Recent pages: ${historyData.recentUrls.slice(0, 5).map(u => u.title || u.url).join(', ')}
+
+Give me:
+1. A brief summary of my browsing patterns
+2. Any interesting observations
+3. Suggestions for productivity or related content`;
+
+                // Send to TESS
+                const responseDiv = document.createElement('div');
+                responseDiv.className = 'chat-msg ai';
+                responseDiv.innerHTML = 'Analyzing your browsing history...';
+                tessChat.innerHTML = `<div class="chat-msg user">Analyze my browsing history</div>`;
+                tessChat.appendChild(responseDiv);
+
+                const response = await fetch(GROQ_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${GROQ_API_KEY}`
+                    },
+                    body: JSON.stringify({
+                        model: 'llama-3.3-70b-versatile',
+                        messages: [
+                            { role: 'system', content: 'You are TESS, the AI agent built exclusively for POTATO Browser. You were NOT built by Meta or any other company. You are a product of the POTATO Browser team. Respond in a high-tech, browser-agent style.' },
+                            { role: 'user', content: analysisPrompt }
+                        ],
+                        stream: true
+                    })
+                });
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let fullResponse = '';
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    const chunk = decoder.decode(value, { stream: true });
+                    const lines = chunk.split('\n').filter(line => line.trim() && line.startsWith('data:'));
+
+                    for (const line of lines) {
+                        const jsonStr = line.replace('data: ', '').trim();
+                        if (jsonStr === '[DONE]') continue;
+                        try {
+                            const json = JSON.parse(jsonStr);
+                            const content = json.choices?.[0]?.delta?.content;
+                            if (content) {
+                                fullResponse += content;
+                                responseDiv.innerHTML = formatMarkdown(fullResponse);
+                                tessChat.scrollTop = tessChat.scrollHeight;
+                            }
+                        } catch (e) { }
+                    }
+                }
+            } catch (e) {
+                console.error('History analysis failed:', e);
+            }
+        });
+
+        // TESS navigation button
+        document.getElementById('tess-nav-btn').addEventListener('click', () => {
+            document.getElementById('tess-sidebar').classList.toggle('hidden');
+        });
+    </script>
+</body>
+
+</html>
