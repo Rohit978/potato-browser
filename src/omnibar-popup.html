@@ -127,6 +127,20 @@
                     badge.textContent = it.badge || '';
                     row.appendChild(badge);
 
+                    if (it.deletable && it.value) {
+                        const rm = document.createElement('button');
+                        rm.type = 'button';
+                        rm.textContent = '×';
+                        rm.title = 'Remove cached search';
+                        rm.style.cssText = 'border:none;background:transparent;color:var(--sub);font-size:14px;cursor:pointer;padding:0 4px;line-height:1;';
+                        rm.addEventListener('mousedown', (e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            window.potato?.deleteOmnibarSearch?.(it.value);
+                        });
+                        row.appendChild(rm);
+                    }
+
                     row.addEventListener('mouseenter', () => {
                         selectedIdx = idx;
                         Array.from(card.children).forEach((el, i) => el.classList.toggle('selected', i === idx));

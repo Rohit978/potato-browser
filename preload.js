@@ -96,6 +96,7 @@ contextBridge.exposeInMainWorld('potato', {
     getExtensions: () => ipcRenderer.invoke('get-extensions'),
     loadUnpackedExtension: () => ipcRenderer.invoke('load-unpacked-extension'),
     removeExtension: (id, dirPath) => ipcRenderer.invoke('remove-extension', { id, dirPath }),
+    openUBlockDashboard: () => ipcRenderer.invoke('open-ublock-dashboard'),
     registerDefaultBrowser: () => ipcRenderer.invoke('register-default-browser'),
 
     // Omnibar Autocomplete Popup
@@ -104,6 +105,11 @@ contextBridge.exposeInMainWorld('potato', {
     moveOmnibarSelection: (delta) => ipcRenderer.send('omnibar-popup-move', delta),
     acceptOmnibarSelection: () => ipcRenderer.invoke('omnibar-popup-accept'),
     selectOmnibarItem: (item) => ipcRenderer.send('omnibar-popup-select', item),
+    deleteOmnibarSearch: (query) => ipcRenderer.send('omnibar-popup-delete-search', query),
+    getSearchCache: () => ipcRenderer.invoke('get-search-cache'),
+    recordSearchQuery: (query) => ipcRenderer.invoke('record-search-query', query),
+    deleteSearchQuery: (query) => ipcRenderer.invoke('delete-search-query', query),
+    clearSearchCache: () => ipcRenderer.invoke('clear-search-cache'),
     onOmnibarPopupData: (cb) => onChannel('omnibar-popup-data', cb),
     onOmnibarPopupMove: (cb) => onChannel('omnibar-popup-move', cb),
 

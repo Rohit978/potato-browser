@@ -76,6 +76,8 @@
                 </div>
             </div>
 
+            <div id="nt-recent-searches" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px;max-width:680px;"></div>
+
             <div class="prompt-pills">
                 <button class="prompt-chip" data-ai="Give me a concise executive briefing on the latest breakthroughs in AI agents.">
                     <span class="chip-num">01</span>
@@ -206,6 +208,30 @@
                         : 'https://www.google.com/search?q=' + encodeURIComponent(raw);
                 }
             }
+
+            async function renderRecentSearches() {
+                const wrap = document.getElementById('nt-recent-searches');
+                if (!wrap || !window.potato?.getSearchCache) return;
+                const list = await window.potato.getSearchCache().catch(() => []);
+                wrap.innerHTML = '';
+                if (!Array.isArray(list) || list.length === 0) return;
+                const filter = (ntInput.value || '').trim().toLowerCase();
+                const items = list.filter((s) => !filter || s.query.toLowerCase().includes(filter)).slice(0, 6);
+                items.forEach((s) => {
+                    const chip = document.createElement('button');
+                    chip.type = 'button';
+                    chip.className = 'prompt-chip';
+                    chip.style.padding = '4px 10px';
+                    chip.style.fontSize = '11.5px';
+                    const lbl = document.createElement('span');
+                    lbl.textContent = '↺ ' + s.query;
+                    chip.appendChild(lbl);
+                    chip.addEventListener('click', () => window.potato?.navigate?.(s.query));
+                    wrap.appendChild(chip);
+                });
+            }
+            ntInput.addEventListener('input', renderRecentSearches);
+            setTimeout(renderRecentSearches, 120);
 
             ntInput.addEventListener('keydown', (e) => {
                 if (e.key === 'Tab') {

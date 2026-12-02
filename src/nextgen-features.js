@@ -572,6 +572,44 @@ const EXTRACT_YOUTUBE_CAPTIONS_SCRIPT = `(() => {
     }
 })();`;
 
+// =========================================================================
+// 6. Search Bar Query Cache
+// =========================================================================
+function getSearchCache(userDataDir) {
+    return readJsonSafe(path.join(userDataDir, 'search-history.json'), []);
+}
+
+function recordSearchQuery(userDataDir, query) {
+    const clean = String(query || '').trim().replace(/\s+/g, ' ').slice(0, 160);
+    if (!clean) return getSearchCache(userDataDir);
+    const file = path.join(userDataDir, 'search-history.json');
+    const list = getSearchCache(userDataDir).filter((item) => item && typeof item.query === 'string');
+    const lower = clean.toLowerCase();
+    const existing = list.find((item) => item.query.toLowerCase() === lower);
+    const updated = list.filter((item) => item.query.toLowerCase() !== lower);
+    updated.unshift({
+        query: clean,
+        count: (existing ? Number(existing.count || 1) : 0) + 1,
+        lastUsedAt: new Date().toISOString()
+    });
+    const trimmed = updated.slice(0, 100);
+    writeJsonSafe(file, trimmed);
+    return trimmed;
+}
+
+function deleteSearchQuery(userDataDir, query) {
+    const target = String(query || '').trim().toLowerCase();
+    const file = path.join(userDataDir, 'search-history.json');
+    const next = getSearchCache(userDataDir).filter((item) => String(item.query || '').toLowerCase() !== target);
+    writeJsonSafe(file, next);
+    return next;
+}
+
+function clearSearchCache(userDataDir) {
+    writeJsonSafe(path.join(userDataDir, 'search-history.json'), []);
+    return [];
+}
+
 module.exports = {
     evaluateOmnibarInstant,
     resolveBangShortcut,
@@ -594,5 +632,9 @@ module.exports = {
     setActiveSpace,
     clusterTabsDeterministic,
     INSPECT_PAGE_META_SCRIPT,
-    EXTRACT_YOUTUBE_CAPTIONS_SCRIPT
+    EXTRACT_YOUTUBE_CAPTIONS_SCRIPT,
+    getSearchCache,
+    recordSearchQuery,
+    deleteSearchQuery,
+    clearSearchCache
 };

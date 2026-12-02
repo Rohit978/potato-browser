@@ -38,13 +38,45 @@
                     el.style.setProperty('display', 'none', 'important');
                 });
             }
+
+            // Universal Ad Container Cleaner across all websites
+            const universalAdSel = [
+                'ins.adsbygoogle',
+                'ins[data-ad-status]',
+                '[id^="google_ads_iframe"]',
+                '[id^="div-gpt-ad"]',
+                '[data-google-query-id]',
+                '[data-ad-slot]',
+                '[data-ad-client]',
+                '[id^="taboola-"]',
+                '.trc_rbox_outer',
+                '.OUTBRAIN',
+                '[data-widget-host="habitat"]',
+                '.mgbox',
+                'amp-ad',
+                'amp-embed',
+                'amp-sticky-ad',
+                '[aria-label="Advertisement"]',
+                'iframe[src*="doubleclick.net"]',
+                'iframe[src*="googlesyndication.com"]',
+                'iframe[src*="adnxs.com"]',
+                'iframe[src*="taboola.com"]',
+                'iframe[src*="outbrain.com"]',
+                'iframe[src*="adsterra"]',
+                'iframe[src*="highperformanceformat"]'
+            ].join(', ');
+            document.querySelectorAll(universalAdSel).forEach((el) => {
+                if (!el.dataset.potatoAdHidden) {
+                    el.dataset.potatoAdHidden = '1';
+                    el.style.setProperty('display', 'none', 'important');
+                    el.style.setProperty('height', '0', 'important');
+                }
+            });
         } catch (_e) {}
     }
 
     cleanAdsAndSkip();
-    if ((location.hostname || '').includes('youtube.com')) {
-        setInterval(cleanAdsAndSkip, 750);
-    }
+    setInterval(cleanAdsAndSkip, (location.hostname || '').includes('youtube.com') ? 750 : 1200);
 
     // =========================================================================
     // 2. Shadow DOM Host for TESS Selection Pill & Password Autofill Dropdown

@@ -25,7 +25,11 @@
         "files": [
             "**/*",
             "!build_out/**/*",
+            "!mobile/**/*",
             "!node_modules/*/.cache"
+        ],
+        "asarUnpack": [
+            "assets/extensions/**/*"
         ]
     },
     "dependencies": {

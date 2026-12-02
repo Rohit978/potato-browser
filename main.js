@@ -20,6 +20,7 @@ const contextMenu = require('electron-context-menu');
 const EventEmitter = require('events');
 const { execFile } = require('child_process');
 const { ElectronBlocker, fromElectronDetails } = require('@cliqz/adblocker-electron');
+const { parse: parseDomain } = require('tldts-experimental');
 const doctor = require('./src/doctor');
 const sessionMgr = require('./src/session-manager');
 const features = require('./src/browser-features');
@@ -31,6 +32,9 @@ try { QRCode = require('qrcode'); } catch (_e) {}
 const {
     isYouTubeDomain,
     isYouTubeAdRequest,
+    isUniversalAdRequest,
+    isAdPopupOrRedirectUrl,
+    UNIVERSAL_COSMETIC_CSS,
     YOUTUBE_COSMETIC_CSS,
     YOUTUBE_MAIN_WORLD_SCRIPT
 } = require('./src/youtube-shield');
@@ -151,7 +155,49 @@ const CORE_FALLBACK_FILTERS = [
     '||bat.bing.com^$third-party',
     '||zedo.com^',
     '||popads.net^',
-    '||propellerads.com^'
+    '||popcash.net^',
+    '||propellerads.com^',
+    '||monetag.com^',
+    '||adsterra.com^',
+    '||highperformanceformat.com^',
+    '||effectivegatecpm.com^',
+    '||profitablecpmrate.com^',
+    '||exoclick.com^',
+    '||realsrv.com^',
+    '||juicyads.com^',
+    '||trafficjunky.net^',
+    '||hilltopads.net^',
+    '||clickadu.com^',
+    '||admaven.com^',
+    '||mgid.com^',
+    '||revcontent.com^',
+    '||teads.tv^',
+    '||3lift.com^',
+    '||sharethrough.com^',
+    '||mediavine.com^',
+    '||adthrive.com^',
+    '||raptive.com^',
+    '||ezoic.net^',
+    '||ezodn.com^',
+    '||imasdk.googleapis.com^',
+    '||doubleverify.com^',
+    '||yieldmo.com^',
+    '||kargo.com^',
+    '||nativo.com^',
+    '||gumgum.com^',
+    '||33across.com^',
+    '||indexww.com^',
+    '||lijit.com^',
+    '||bidswitch.net^',
+    '||smartadserver.com^',
+    '||adform.net^',
+    '||media.net^',
+    '||connatix.com^',
+    '||primis.tech^',
+    '||spotxchange.com^',
+    '||springserve.com^',
+    '||aniview.com^',
+    '||pubfuture.com^'
 ].join('\n');
 
 const TRACKING_PARAMS = new Set([
@@ -631,7 +677,7 @@ if (!gotLock) {
         const bang = nextgen.resolveBangShortcut(trimmed);
         if (bang) return bang.url;
         if (trimmed.startsWith('potato://')) return resolvePotatoUrl(trimmed);
-        if (/^(https?:\/\/|file:\/\/|data:)/i.test(trimmed)) return trimmed;
+        if (/^(https?:\/\/|file:\/\/|data:|chrome-extension:\/\/)/i.test(trimmed)) return trimmed;
         const unquoted = trimmed.replace(/^["']|["']$/g, '');
         if (/^([a-zA-Z]:[\\/]|\\\\|\/)/.test(unquoted) && fs.existsSync(unquoted)) {
             return url.pathToFileURL(path.resolve(unquoted)).href;
@@ -923,12 +969,56 @@ if (!gotLock) {
         }
     }
 
+    function getBundledUBlockDir() {
+        const candidates = [
+            path.join(__dirname.replace(/app\.asar$/, 'app.asar.unpacked'), 'assets', 'extensions', 'ublock-origin'),
+            path.join(__dirname, 'assets', 'extensions', 'ublock-origin')
+        ];
+        return candidates.find((d) => fs.existsSync(path.join(d, 'manifest.json'))) || null;
+    }
+
+    async function syncBundledUBlockForSession(sess) {
+        if (IS_SMOKE_TEST || !sess || typeof sess.loadExtension !== 'function') return;
+        const uBlockDir = getBundledUBlockDir();
+        if (!uBlockDir) return;
+        try {
+            const loaded = typeof sess.getAllExtensions === 'function' ? sess.getAllExtensions() : [];
+            const existing = loaded.find((ext) => ext.path === uBlockDir || ext.name === 'uBlock Origin');
+            if (privacyStats.blockAdsAndTrackers) {
+                if (!existing) {
+                    const ext = await sess.loadExtension(uBlockDir, { allowFileAccess: true });
+                    console.log(`[SHIELDS] Preinstalled ${ext.name} ${ext.version} active.`);
+                }
+            } else if (existing && typeof sess.removeExtension === 'function') {
+                sess.removeExtension(existing.id);
+            }
+        } catch (err) {
+            console.warn('[SHIELDS] uBlock Origin load warning:', err.message);
+        }
+    }
+
     // =========================================================================
-    // Brave-Grade Shields (Zero CSP Corruption, Pure CSS Cosmetics + Network Filter)
+    // Brave-Grade Shields + Preinstalled uBlock Origin
     // =========================================================================
     async function setupShields() {
-        // 0ms instant startup protection while full 6.7MB engine deserializes or downloads
-        blockerInstance = ElectronBlocker.parse(CORE_FALLBACK_FILTERS);
+        const cachePath = path.join(app.getPath('userData'), 'adblocker-full-v3.bin');
+        const bundledPath = path.join(__dirname, 'assets', 'adblocker-full-v3.bin');
+
+        let loadedInstant = false;
+        for (const candidate of [cachePath, bundledPath]) {
+            if (fs.existsSync(candidate)) {
+                try {
+                    const rawBytes = fs.readFileSync(candidate);
+                    blockerInstance = ElectronBlocker.deserialize(new Uint8Array(rawBytes));
+                    loadedInstant = true;
+                    console.log(`[SHIELDS] Instant-loaded Full Ads, Tracking & Annoyances engine (${path.basename(candidate)}).`);
+                    break;
+                } catch (_e) {}
+            }
+        }
+        if (!loadedInstant) {
+            blockerInstance = ElectronBlocker.parse(CORE_FALLBACK_FILTERS);
+        }
 
         const partitions = [
             session.fromPartition('persist:potato'),
@@ -936,22 +1026,17 @@ if (!gotLock) {
         ];
         for (const sess of partitions) {
             attachShieldsToSession(sess);
+            await syncBundledUBlockForSession(sess);
         }
 
-        const cachePath = path.join(app.getPath('userData'), 'adblocker-ads-tracking-v2.bin');
-        if (fs.existsSync(cachePath)) {
-            fs.promises.readFile(cachePath)
-                .then((rawBytes) => {
-                    blockerInstance = ElectronBlocker.deserialize(new Uint8Array(rawBytes));
-                    console.log('[SHIELDS] Loaded cached Ads & Tracking engine from disk.');
-                })
-                .catch(() => {});
-        } else if (!IS_SMOKE_TEST) {
-            withTimeout(ElectronBlocker.fromPrebuiltAdsAndTracking(fetch), 30000)
+        if (!loadedInstant && !IS_SMOKE_TEST) {
+            withTimeout(ElectronBlocker.fromPrebuiltFull(fetch), 35000)
+                .catch(() => withTimeout(ElectronBlocker.fromPrebuiltAdsAndTracking(fetch), 25000))
                 .then(async (fullEngine) => {
+                    if (!fullEngine) return;
                     blockerInstance = fullEngine;
                     await fs.promises.writeFile(cachePath, Buffer.from(fullEngine.serialize()));
-                    console.log('[SHIELDS] Hot-swapped & cached full Ads & Tracking engine.');
+                    console.log('[SHIELDS] Hot-swapped & cached Full Ads, Tracking & Annoyances engine.');
                 })
                 .catch((err) => console.warn('[SHIELDS] Keeping core filter engine:', err.message));
         }
@@ -1017,10 +1102,10 @@ if (!gotLock) {
             safeSend(win.webContents, 'permission-prompt', { requestId, domain, permission: norm });
         });
 
-        sess.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*'] }, (details, callback) => {
+        sess.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] }, (details, callback) => {
             try {
                 const reqUrl = details.url || '';
-                if (!reqUrl.startsWith('http://') && !reqUrl.startsWith('https://')) {
+                if (!reqUrl.startsWith('http://') && !reqUrl.startsWith('https://') && !reqUrl.startsWith('ws://') && !reqUrl.startsWith('wss://')) {
                     callback({});
                     return;
                 }
@@ -1052,8 +1137,21 @@ if (!gotLock) {
                     } catch (_e) {}
                 }
 
-                // Main-frame navigation: never block mainFrame; apply optional param cleanup & HTTPS upgrade
+                // Main-frame navigation: block explicit ad/popunder redirects; apply param cleanup & HTTPS upgrade
                 if (details.resourceType === 'mainFrame') {
+                    if (privacyStats.blockAdsAndTrackers && shieldsUp && isAdPopupOrRedirectUrl(reqUrl)) {
+                        const blockedHost = extractDomain(reqUrl) || 'ad-redirect';
+                        if (wcRecord) {
+                            wcRecord.pageBlocked += 1;
+                            wcRecord.blockedDomains.set(blockedHost, (wcRecord.blockedDomains.get(blockedHost) || 0) + 1);
+                        }
+                        privacyStats.sessionBlocked += 1;
+                        privacyStats.totalBlocked += 1;
+                        scheduleSavePrivacyStats();
+                        scheduleShieldsPush();
+                        callback({ cancel: true });
+                        return;
+                    }
                     let parsedUrl = null;
                     try { parsedUrl = new URL(reqUrl); } catch (_e) {}
 
@@ -1089,13 +1187,13 @@ if (!gotLock) {
                     return;
                 }
 
-                if (!shieldsUp) {
+                if (!shieldsUp || !privacyStats.blockAdsAndTrackers) {
                     callback({});
                     return;
                 }
 
-                if (isYouTubeAdRequest(reqUrl, topDomain)) {
-                    const blockedHost = extractDomain(reqUrl) || 'youtube-ad';
+                if (isYouTubeAdRequest(reqUrl, topDomain) || isUniversalAdRequest(reqUrl, topDomain, details.resourceType)) {
+                    const blockedHost = extractDomain(reqUrl) || 'ad-network';
                     if (wcRecord) {
                         wcRecord.pageBlocked += 1;
                         wcRecord.blockedDomains.set(blockedHost, (wcRecord.blockedDomains.get(blockedHost) || 0) + 1);
@@ -1178,14 +1276,15 @@ if (!gotLock) {
     }
 
     const googleCssKeys = new WeakMap();
-    function injectCosmeticCssForPage(wc) {
+    function injectCosmeticCssForPage(wc, domInfo = null) {
         if (!wc || wc.isDestroyed()) return;
         try {
             const pageUrl = wc.getURL() || '';
             if (!pageUrl.startsWith('http://') && !pageUrl.startsWith('https://')) return;
             const parsed = new URL(pageUrl);
             const hostname = parsed.hostname.toLowerCase();
-            const domain = hostname.replace(/^www\./i, '');
+            const parsedTld = parseDomain(pageUrl);
+            const domain = (parsedTld && parsedTld.domain) ? parsedTld.domain : hostname.replace(/^www\./i, '');
 
             if (features.isGoogleSearchHost(hostname)) {
                 const prevKey = googleCssKeys.get(wc);
@@ -1208,18 +1307,24 @@ if (!gotLock) {
                 }
             }
 
-            if (!blockerInstance || !isShieldsUpForDomain(domain)) return;
+            if (!privacyStats.blockAdsAndTrackers || !isShieldsUpForDomain(domain)) return;
 
-            if (typeof blockerInstance.getCosmeticsFilters === 'function') {
+            wc.insertCSS(UNIVERSAL_COSMETIC_CSS, { cssOrigin: 'user' }).catch(() => {});
+
+            if (blockerInstance && typeof blockerInstance.getCosmeticsFilters === 'function') {
+                const hasDom = Boolean(domInfo && (domInfo.classes?.length || domInfo.ids?.length || domInfo.hrefs?.length));
                 const { active, styles } = blockerInstance.getCosmeticsFilters({
                     url: pageUrl,
                     hostname,
                     domain,
-                    getBaseRules: true,
+                    classes: domInfo?.classes || [],
+                    ids: domInfo?.ids || [],
+                    hrefs: domInfo?.hrefs || [],
+                    getBaseRules: !hasDom,
                     getInjectionRules: false,
-                    getExtendedRules: false,
-                    getRulesFromHostname: true,
-                    getRulesFromDOM: false
+                    getExtendedRules: true,
+                    getRulesFromHostname: !hasDom,
+                    getRulesFromDOM: hasDom
                 });
                 if (active !== false && styles && styles.length > 0) {
                     wc.insertCSS(styles, { cssOrigin: 'user' }).catch(() => {});
@@ -1230,6 +1335,28 @@ if (!gotLock) {
                 wc.insertCSS(YOUTUBE_COSMETIC_CSS, { cssOrigin: 'user' }).catch(() => {});
             }
         } catch (_e) {}
+    }
+
+    function scanDomAndInjectCosmetics(wc) {
+        if (!wc || wc.isDestroyed() || !privacyStats.blockAdsAndTrackers) return;
+        const pageUrl = wc.getURL() || '';
+        if (!pageUrl.startsWith('http://') && !pageUrl.startsWith('https://')) return;
+        wc.executeJavaScript(`(() => {
+            const ids = [];
+            const cls = new Set();
+            const els = document.querySelectorAll('[id], [class]');
+            const cap = Math.min(els.length, 450);
+            for (let i = 0; i < cap; i++) {
+                const el = els[i];
+                if (el.id && ids.length < 200) ids.push(el.id);
+                if (el.classList && cls.size < 300) {
+                    for (let j = 0; j < el.classList.length && cls.size < 300; j++) cls.add(el.classList[j]);
+                }
+            }
+            return { ids, classes: Array.from(cls), hrefs: [] };
+        })()`, true).then((domInfo) => {
+            if (domInfo && !wc.isDestroyed()) injectCosmeticCssForPage(wc, domInfo);
+        }).catch(() => {});
     }
 
     function injectYouTubeScriptletsForPage(wc) {
@@ -1592,6 +1719,38 @@ if (!gotLock) {
                 createTab(resolvePotatoUrl(openUrl), isIncognito, win);
                 return { action: 'deny' };
             }
+            const curPageUrl = wc.getURL() || '';
+            const curDomain = extractDomain(curPageUrl);
+            const shieldsUp = privacyStats.blockAdsAndTrackers && isShieldsUpForDomain(curDomain);
+            if (shieldsUp && !isGoogleAuthUrl(openUrl) && !isGoogleAuthUrl(curPageUrl)) {
+                let isAdPop = isAdPopupOrRedirectUrl(openUrl);
+                if (!isAdPop && blockerInstance) {
+                    try {
+                        const matchReq = fromElectronDetails({
+                            id: Date.now(),
+                            url: openUrl,
+                            resourceType: 'script',
+                            referrer: curPageUrl
+                        });
+                        const res = blockerInstance.match(matchReq);
+                        if (res.match || res.redirect) isAdPop = true;
+                    } catch (_e) {}
+                }
+                if (isAdPop) {
+                    const wcRecord = tabShields.get(wc.id);
+                    const blockedHost = extractDomain(openUrl) || 'popunder';
+                    if (wcRecord) {
+                        wcRecord.pageBlocked += 1;
+                        wcRecord.blockedDomains.set(blockedHost, (wcRecord.blockedDomains.get(blockedHost) || 0) + 1);
+                    }
+                    privacyStats.sessionBlocked += 1;
+                    privacyStats.totalBlocked += 1;
+                    scheduleSavePrivacyStats();
+                    scheduleShieldsPush();
+                    safeSend(win.webContents, 'toast-message', `Shields blocked popup ad (${blockedHost})`);
+                    return { action: 'deny' };
+                }
+            }
             createTab(openUrl, isIncognito, win);
             return { action: 'deny' };
         });
@@ -1639,6 +1798,8 @@ if (!gotLock) {
             const currentUrl = wc.getURL();
             const currentTitle = wc.getTitle();
             emitTabUpdate();
+            injectCosmeticCssForPage(wc);
+            scanDomAndInjectCosmetics(wc);
             injectPageHelperAndPasswords();
             if (!isIncognito) {
                 recordHistoryVisit(currentUrl, currentTitle, tabEntry.favicon);
@@ -1894,7 +2055,9 @@ if (!gotLock) {
         const st = getWinState(win);
         st.profilePartition = profilePartition || 'persist:potato';
         if (profilePartition && profilePartition !== 'persist:potato') {
-            attachShieldsToSession(session.fromPartition(profilePartition));
+            const profSess = session.fromPartition(profilePartition);
+            attachShieldsToSession(profSess);
+            syncBundledUBlockForSession(profSess);
         }
 
         const onBoundsChange = () => {
@@ -2095,6 +2258,27 @@ if (!gotLock) {
         }
     }
 
+    function isSearchQueryInput(rawInput) {
+        const trimmed = String(rawInput || '').trim();
+        if (!trimmed) return false;
+        if (nextgen.resolveBangShortcut(trimmed) || nextgen.evaluateOmnibarInstant(trimmed)) return false;
+        if (trimmed.startsWith('potato://') || /^(https?:\/\/|file:\/\/|data:)/i.test(trimmed)) return false;
+        const unquoted = trimmed.replace(/^["']|["']$/g, '');
+        if (/^([a-zA-Z]:[\\/]|\\\\|\/)/.test(unquoted)) return false;
+        if (/^(localhost|127\.0\.0\.1)(:\d+)?(\/.*)?$/i.test(trimmed)) return false;
+        if (!trimmed.includes(' ') && /^[a-z0-9-]+(\.[a-z0-9-]+)+([/:?#].*)?$/i.test(trimmed)) return false;
+        return true;
+    }
+
+    function recordSearchIfApplicable(rawInput, win) {
+        const active = getActiveTab(win);
+        const isIncog = active ? active.isIncognito : (win && win !== primaryWindow);
+        if (isIncog) return;
+        if (isSearchQueryInput(rawInput)) {
+            nextgen.recordSearchQuery(app.getPath('userData'), rawInput);
+        }
+    }
+
     function buildOmnibarSuggestions(win, query) {
         const q = String(query || '').trim();
         const lower = q.toLowerCase();
@@ -2102,7 +2286,7 @@ if (!gotLock) {
         const seen = new Set();
 
         const pushItem = (it) => {
-            const key = `${it.kind}|${it.value}`;
+            const key = `${it.kind}|${String(it.value || '').toLowerCase()}`;
             if (seen.has(key)) return;
             seen.add(key);
             items.push(it);
@@ -2126,10 +2310,34 @@ if (!gotLock) {
                     pushItem({ kind: 'search', title: q, sub: `Search with ${privacyStats.searchEngine}`, badge: 'Search', value: q });
                 }
             }
+        }
+
+        // 2. Cached Previous Searches (prefix matches first, or top recent when empty)
+        const cachedSearches = nextgen.getSearchCache(app.getPath('userData'));
+        const matchedSearches = cachedSearches
+            .filter((s) => !lower || s.query.toLowerCase().includes(lower))
+            .sort((a, b) => {
+                const aPre = lower && a.query.toLowerCase().startsWith(lower) ? 1 : 0;
+                const bPre = lower && b.query.toLowerCase().startsWith(lower) ? 1 : 0;
+                return bPre - aPre;
+            })
+            .slice(0, q ? 4 : 5);
+        matchedSearches.forEach((s) => {
+            pushItem({
+                kind: 'search',
+                title: s.query,
+                sub: `Previous search (${s.count || 1}x) · ${privacyStats.searchEngine}`,
+                badge: 'Recent Search',
+                value: s.query,
+                deletable: true
+            });
+        });
+
+        if (q) {
             pushItem({ kind: 'tess', title: `Ask TESS: "${q}"`, sub: 'Open TESS AI with current tab context', badge: 'TESS AI', value: q });
         }
 
-        // 2. Open Tabs
+        // 3. Open Tabs
         getWindowTabs(win).forEach((t) => {
             const st = serializeTab(t);
             if (!lower || st.title.toLowerCase().includes(lower) || st.url.toLowerCase().includes(lower)) {
@@ -2137,23 +2345,23 @@ if (!gotLock) {
             }
         });
 
-        // 3. Bookmarks
+        // 4. Bookmarks
         loadJsonArray(getBookmarksPath()).forEach((b) => {
-            if (items.length >= 9) return;
+            if (items.length >= 10) return;
             if (!lower || (b.title || '').toLowerCase().includes(lower) || (b.url || '').toLowerCase().includes(lower)) {
                 pushItem({ kind: 'url', title: b.title || b.url, sub: b.url, badge: 'Bookmark', value: b.url });
             }
         });
 
-        // 4. History
+        // 5. History
         loadJsonArray(getHistoryPath()).forEach((h) => {
-            if (items.length >= 10) return;
+            if (items.length >= 11) return;
             if (!lower || (h.title || '').toLowerCase().includes(lower) || (h.url || '').toLowerCase().includes(lower)) {
                 pushItem({ kind: 'url', title: h.title || h.url, sub: h.url, badge: 'History', value: h.url });
             }
         });
 
-        return items.slice(0, 8);
+        return items.slice(0, 9);
     }
 
     // =========================================================================
@@ -2468,11 +2676,33 @@ if (!gotLock) {
                 } else if (item.kind === 'tess') {
                     safeSend(parent.webContents, 'trigger-tess', { query: item.value });
                 } else if (item.value) {
+                    if (item.kind === 'search') recordSearchIfApplicable(item.value, parent);
                     const active = getActiveTab(parent);
                     if (active) active.view.webContents.loadURL(normalizeNavigationInput(item.value)).catch(() => {});
                 }
             }
         });
+
+        ipcMain.on('omnibar-popup-delete-search', async (e, queryText) => {
+            const popWin = BrowserWindow.fromWebContents(e.sender);
+            const parent = popWin ? popWin.getParentWindow() : resolveSenderWindow(e);
+            if (!parent || !queryText) return;
+            nextgen.deleteSearchQuery(app.getPath('userData'), queryText);
+            const curInput = await parent.webContents.executeJavaScript('document.getElementById("url-input")?.value || ""').catch(() => '');
+            const items = buildOmnibarSuggestions(parent, curInput);
+            if (popWin && !popWin.isDestroyed()) {
+                safeSend(popWin.webContents, 'omnibar-popup-data', { items, theme: privacyStats.theme });
+            }
+        });
+
+        ipcMain.handle('get-search-cache', (e) => isInternalSender(e) ? nextgen.getSearchCache(app.getPath('userData')) : []);
+        ipcMain.handle('record-search-query', (e, query) => {
+            if (!isInternalSender(e)) return [];
+            recordSearchIfApplicable(query, resolveSenderWindow(e));
+            return nextgen.getSearchCache(app.getPath('userData'));
+        });
+        ipcMain.handle('delete-search-query', (e, query) => isInternalSender(e) ? nextgen.deleteSearchQuery(app.getPath('userData'), query) : []);
+        ipcMain.handle('clear-search-cache', (e) => isInternalSender(e) ? nextgen.clearSearchCache(app.getPath('userData')) : []);
 
         ipcMain.on('mute-tab', (e, tabId) => {
             const t = tabs.get(tabId);
@@ -2485,6 +2715,7 @@ if (!gotLock) {
 
         ipcMain.on('navigate', (e, rawInput) => {
             const win = resolveSenderWindow(e);
+            recordSearchIfApplicable(rawInput, win);
             const active = getActiveTab(win);
             if (!active) {
                 createTab(rawInput, false, win);
@@ -2892,6 +3123,10 @@ if (!gotLock) {
             if (allowedKeys.includes(key)) {
                 privacyStats[key] = key === 'theme' ? normalizePalette(value) : value;
                 scheduleSavePrivacyStats();
+                if (key === 'blockAdsAndTrackers') {
+                    syncBundledUBlockForSession(session.fromPartition('persist:potato'));
+                    syncBundledUBlockForSession(session.fromPartition('incognito'));
+                }
 
                 const settingsPayload = {
                     theme: privacyStats.theme,
@@ -3421,6 +3656,7 @@ if (!gotLock) {
                         saveJsonArray(getHistoryPath(), filtered);
                     } else {
                         saveJsonArray(getHistoryPath(), []);
+                        nextgen.clearSearchCache(app.getPath('userData'));
                     }
                 }
                 return true;
@@ -3725,6 +3961,17 @@ if (!gotLock) {
             } catch (err) {
                 return { success: false, error: err.message };
             }
+        });
+
+        ipcMain.handle('open-ublock-dashboard', (e) => {
+            if (!isInternalSender(e)) return false;
+            const win = resolveSenderWindow(e);
+            const sess = session.fromPartition('persist:potato');
+            const loaded = typeof sess.getAllExtensions === 'function' ? sess.getAllExtensions() : [];
+            const ubo = loaded.find((ext) => ext.name === 'uBlock Origin');
+            if (!ubo) return false;
+            createTab(`chrome-extension://${ubo.id}/dashboard.html`, false, win);
+            return true;
         });
 
         ipcMain.handle('remove-extension', async (_e, { id, dirPath }) => {
@@ -4105,10 +4352,15 @@ if (!gotLock) {
             const pop = await ensureTabPreviewPopup(win);
             if (!pop || pop.isDestroyed()) return;
             const wb = win.getContentBounds();
-            const px = Math.max(wb.x + 8, Math.min(wb.x + wb.width - 256, Math.round(wb.x + (rect?.left || 20))));
-            const py = Math.round(wb.y + (rect?.bottom || 38) + 4);
             const ser = serializeTab(tab);
             const ph = tab.previewDataUrl ? 202 : 76;
+            const isVert = Boolean(privacyStats.verticalTabs);
+            const px = isVert
+                ? Math.round(wb.x + VERTICAL_TABS_WIDTH + 8)
+                : Math.max(wb.x + 8, Math.min(wb.x + wb.width - 256, Math.round(wb.x + (rect?.left || 20))));
+            const py = isVert
+                ? Math.max(wb.y + TOOLBAR_HEIGHT + 4, Math.min(wb.y + wb.height - ph - 8, Math.round(wb.y + (rect?.top || TOOLBAR_HEIGHT))))
+                : Math.round(wb.y + (rect?.bottom || 38) + 4);
             pop.setBounds({ x: px, y: py, width: 248, height: ph });
             safeSend(pop.webContents, 'tab-preview-data', {
                 title: ser.title,
@@ -4415,9 +4667,10 @@ if (!gotLock) {
 
             const contentW = win.getContentBounds().width;
             const activeViewBounds = secondTab.view.getBounds();
+            const expectedVTabsW = privacyStats.verticalTabs ? VERTICAL_TABS_WIDTH : 0;
 
             const summary = {
-                ok: Boolean(matchRes.match) && pwSavedOk && activeViewBounds.width === Math.max(0, contentW - 380),
+                ok: Boolean(matchRes.match) && pwSavedOk && activeViewBounds.width === Math.max(0, contentW - 380 - expectedVTabsW),
                 tabsCount: getWindowTabs(win).length,
                 adBlocked: Boolean(matchRes.match),
                 passwordVaultOk: pwSavedOk,

@@ -326,9 +326,115 @@ const YOUTUBE_MAIN_WORLD_SCRIPT = `(() => {
     }
 })();`;
 
+const UNIVERSAL_AD_HOSTS = new Set([
+    'doubleclick.net', 'googlesyndication.com', 'googleadservices.com', 'adservice.google.com',
+    'imasdk.googleapis.com', 'amazon-adsystem.com', 'taboola.com', 'outbrain.com', 'mgid.com',
+    'revcontent.com', 'popads.net', 'popcash.net', 'propellerads.com', 'monetag.com', 'adsterra.com',
+    'highperformanceformat.com', 'effectivegatecpm.com', 'profitablecpmrate.com', 'exoclick.com',
+    'realsrv.com', 'juicyads.com', 'trafficjunky.net', 'hilltopads.net', 'clickadu.com', 'admaven.com',
+    'criteo.com', 'criteo.net', 'pubmatic.com', 'rubiconproject.com', 'openx.net', 'adnxs.com',
+    'adsrvr.org', '3lift.com', 'sharethrough.com', 'teads.tv', 'mediavine.com', 'adthrive.com',
+    'raptive.com', 'cafemedia.com', 'ezoic.net', 'ezodn.com', 'yieldmo.com', 'kargo.com', 'nativo.com',
+    'gumgum.com', '33across.com', 'indexww.com', 'casalemedia.com', 'lijit.com', 'bidswitch.net',
+    'smartadserver.com', 'adform.net', 'media.net', 'connatix.com', 'primis.tech', 'spotxchange.com',
+    'springserve.com', 'aniview.com', 'scorecardresearch.com', 'quantserve.com', 'moatads.com',
+    'adsafeprotected.com', 'doubleverify.com', 'ads-twitter.com', 'analytics.tiktok.com', 'zedo.com',
+    'acscdn.com', 'a-ads.com', 'coinzilla.com', 'bitmedia.io', 'adroll.com', 'buysellads.com',
+    'carbonads.com', 'carbonads.net', 'srv.buysellads.com', 'hotjar.com', 'clarity.ms', 'fullstory.com',
+    'pubfuture.com', 'pubfuture-ad.com', 'adpushup.com', 'setupad.com', 'snigelweb.com', 'vdo.ai',
+    'playstream.media', 'vidazoo.com', 'undertone.com', 'medianet.com', 'sonobi.com', 'contextweb.com'
+]);
+
+function isUniversalAdHost(hostname) {
+    if (!hostname) return false;
+    const h = String(hostname).toLowerCase().replace(/\.$/, '');
+    if (UNIVERSAL_AD_HOSTS.has(h)) return true;
+    const parts = h.split('.');
+    for (let i = 1; i < parts.length - 1; i++) {
+        if (UNIVERSAL_AD_HOSTS.has(parts.slice(i).join('.'))) return true;
+    }
+    return false;
+}
+
+const UNIVERSAL_AD_PATH_RE = /\/(pagead|gampad|pcs\/click|ads\/vast|vast\.xml|vpaid|prebid|popunder)\b|adsbygoogle\.js|gpt\.js|pubads_impl|show_ads\.js/i;
+
+function isUniversalAdRequest(reqUrl, topDomain, resourceType) {
+    if (!reqUrl) return false;
+    try {
+        const parsed = new URL(reqUrl);
+        const host = parsed.hostname.toLowerCase();
+        if (isUniversalAdHost(host)) return true;
+        if (host.startsWith('adservice.google.')) return true;
+        const full = `${parsed.pathname}${parsed.search}`;
+        if (UNIVERSAL_AD_PATH_RE.test(full)) {
+            if (resourceType === 'script' || resourceType === 'subFrame' || resourceType === 'xhr' || resourceType === 'fetch' || (topDomain && host !== topDomain && !host.endsWith('.' + topDomain))) {
+                return true;
+            }
+        }
+    } catch (_e) {}
+    return false;
+}
+
+function isAdPopupOrRedirectUrl(targetUrl) {
+    if (!targetUrl) return false;
+    if (targetUrl === 'about:blank' || targetUrl.startsWith('javascript:')) return true;
+    try {
+        const u = new URL(targetUrl);
+        const h = u.hostname.toLowerCase();
+        if (isUniversalAdHost(h) || h.startsWith('adservice.google.')) return true;
+        if (/(\/afu\.php|\/popunder|\/redirect\/ad|click\.php\?.*zone|smartlink)/i.test(u.pathname + u.search)) return true;
+    } catch (_e) {}
+    return false;
+}
+
+const UNIVERSAL_COSMETIC_CSS = `
+ins.adsbygoogle,
+ins[data-ad-status],
+[id^="google_ads_iframe"],
+[id^="div-gpt-ad"],
+[data-google-query-id],
+[data-ad-slot],
+[data-ad-client],
+[data-ad-unit],
+[id^="taboola-"],
+.trc_rbox_outer,
+.tbl-feed-container,
+.OUTBRAIN,
+.ob-widget,
+[data-widget-host="habitat"],
+.mgbox,
+[id^="M"][id*="ScriptRoot"],
+[data-rc-widget],
+amp-ad,
+amp-embed,
+amp-sticky-ad,
+[aria-label="Advertisement"],
+iframe[src*="doubleclick.net"],
+iframe[src*="googlesyndication.com"],
+iframe[src*="adnxs.com"],
+iframe[src*="taboola.com"],
+iframe[src*="outbrain.com"],
+iframe[src*="amazon-adsystem.com"],
+iframe[src*="criteo.com"],
+iframe[src*="adsterra"],
+iframe[src*="highperformanceformat"] {
+    display: none !important;
+    visibility: hidden !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    max-height: 0 !important;
+    overflow: hidden !important;
+    pointer-events: none !important;
+}
+`;
+
 module.exports = {
     isYouTubeDomain,
     isYouTubeAdRequest,
+    isUniversalAdHost,
+    isUniversalAdRequest,
+    isAdPopupOrRedirectUrl,
+    UNIVERSAL_COSMETIC_CSS,
     YOUTUBE_COSMETIC_CSS,
     YOUTUBE_MAIN_WORLD_SCRIPT
 };

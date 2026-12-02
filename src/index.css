@@ -2294,23 +2294,50 @@ svg.lucide {
     flex-direction: column;
     align-items: stretch;
     padding: 8px 6px;
+    gap: 6px;
     border-bottom: none;
     border-right: 1px solid var(--border-subtle);
     background: var(--bg-chrome);
     z-index: 40;
+    -webkit-app-region: no-drag;
 }
 
 #browser-shell.vertical-tabs #tab-strip .brand-pill,
-#browser-shell.vertical-tabs #tab-strip .win-controls {
+#browser-shell.vertical-tabs #tab-strip .drag-spacer {
     display: none;
 }
 
-#browser-shell.vertical-tabs #tabs-scroll {
+#browser-shell.vertical-tabs #tab-strip .window-controls {
+    display: flex;
+    height: 30px;
+    justify-content: space-between;
+    border-top: 1px solid var(--border-subtle);
+    padding-top: 4px;
+    margin-top: 2px;
+    -webkit-app-region: no-drag;
+}
+
+#browser-shell.vertical-tabs #tab-strip .win-btn {
+    flex: 1;
+    border-radius: 6px;
+}
+
+#browser-shell.vertical-tabs #spaces-btn {
+    width: 100%;
+    justify-content: flex-start;
+    height: 28px;
+}
+
+#browser-shell.vertical-tabs #tabs-container {
     flex-direction: column;
+    align-items: stretch;
+    max-width: none;
+    width: 100%;
+    flex: 1;
     overflow-y: auto;
     overflow-x: hidden;
     gap: 4px;
-    height: auto;
+    padding: 2px 0;
 }
 
 #browser-shell.vertical-tabs .tab-item {
@@ -2321,8 +2348,32 @@ svg.lucide {
     height: 32px;
 }
 
+#browser-shell.vertical-tabs #new-tab-btn {
+    width: 100%;
+    height: 30px;
+    border: 1px dashed var(--border-subtle);
+}
+
+#browser-shell.vertical-tabs #bookmarks-bar,
+#browser-shell.vertical-tabs #find-bar,
+#browser-shell.vertical-tabs #password-bar,
+#browser-shell.vertical-tabs #permission-bar,
+#browser-shell.vertical-tabs #agent-banner,
+#browser-shell.vertical-tabs #webview-stage {
+    margin-left: 220px;
+}
+
 #browser-shell.vertical-tabs #toolbar {
     -webkit-app-region: drag;
+}
+
+#browser-shell.vertical-tabs #toolbar .nav-cluster,
+#browser-shell.vertical-tabs #toolbar .omnibar,
+#browser-shell.vertical-tabs #toolbar .actions-cluster,
+#browser-shell.vertical-tabs #toolbar button,
+#browser-shell.vertical-tabs #toolbar input,
+#browser-shell.vertical-tabs #toolbar a {
+    -webkit-app-region: no-drag;
 }
 
 /* Compact Modals (Site Info, Clear Data, Media Hub, Profiles) */

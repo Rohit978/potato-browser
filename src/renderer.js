@@ -196,7 +196,7 @@
                 clearTimeout(tabHoverTimer);
                 tabHoverTimer = setTimeout(() => {
                     const r = el.getBoundingClientRect();
-                    window.potato.showTabPreview?.(tab.id, { left: r.left, bottom: r.bottom });
+                    window.potato.showTabPreview?.(tab.id, { left: r.left, top: r.top, bottom: r.bottom });
                 }, 340);
             });
             el.addEventListener('mouseleave', () => {
@@ -392,7 +392,17 @@
     }
 
     urlInput.addEventListener('focus', () => {
-        if (!omnibarAiMode) urlInput.select();
+        if (!omnibarAiMode) {
+            urlInput.select();
+            const q = urlInput.value.trim();
+            if (!q || !/^https?:\/\//i.test(q)) {
+                const rect = omnibar.getBoundingClientRect();
+                window.potato.queryOmnibarSuggest?.({
+                    query: q,
+                    rect: { left: rect.left, bottom: rect.bottom, width: rect.width }
+                });
+            }
+        }
     });
 
     urlInput.addEventListener('blur', () => {
@@ -720,6 +730,11 @@
         if (!domain) return;
         const next = await window.potato.toggleSiteShields(domain);
         renderShieldsState(next);
+    });
+
+    document.getElementById('shields-ubo-btn')?.addEventListener('click', async () => {
+        const ok = await window.potato.openUBlockDashboard?.();
+        if (!ok) showToast('Enable Aggressive Ad Blocking first to open uBlock Origin');
     });
 
     const bindPrefToggle = (id, key) => {

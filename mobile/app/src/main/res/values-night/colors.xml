@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="washi_bg">#151210</color>
+    <color name="washi_surface">#1F1B18</color>
+    <color name="washi_ink">#FAF4EC</color>
+    <color name="washi_muted">#B5A99C</color>
+    <color name="washi_border">#22FAF4EC</color>
+    <color name="washi_accent">#E8562A</color>
+    <color name="washi_shield">#34B86D</color>
+</resources>
