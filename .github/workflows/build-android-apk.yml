@@ -12,7 +12,7 @@ permissions:
   contents: write
 
 jobs:
-  build-apk:
+  build-android-apk:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -26,8 +26,12 @@ jobs:
 
       - name: Accept Android SDK Licenses
         run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          SDKMGR=$(command -v sdkmanager || find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n 1)
+          echo "Using sdkmanager: $SDKMGR"
+          if [ -n "$SDKMGR" ]; then
+            yes | "$SDKMGR" --licenses > /dev/null 2>&1 || true
+            "$SDKMGR" "platforms;android-34" "build-tools;34.0.0" > /dev/null 2>&1 || true
+          fi
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -37,6 +41,9 @@ jobs:
       - name: Generate Android signing keystore & Build Signed Release APK
         working-directory: mobile
         run: |
+          set -o pipefail
+          rm -f /tmp/potato-release.jks /tmp/POTATO-Browser-Mobile.apk /tmp/gradle-build.log
+
           keytool -genkeypair -v \
             -keystore /tmp/potato-release.jks \
             -alias potato \
@@ -44,13 +51,35 @@ jobs:
             -storepass potato123 -keypass potato123 \
             -dname "CN=POTATO Browser, O=POTATO, C=US"
 
-          gradle assembleRelease --no-daemon \
+          if ! gradle assembleRelease --no-daemon --console=plain \
             -Pandroid.injected.signing.store.file=/tmp/potato-release.jks \
             -Pandroid.injected.signing.store.password=potato123 \
             -Pandroid.injected.signing.key.alias=potato \
-            -Pandroid.injected.signing.key.password=potato123
+            -Pandroid.injected.signing.key.password=potato123 2>&1 | tee /tmp/gradle-build.log; then
+            python3 -c '
+          with open("/tmp/gradle-build.log", "r", errors="replace") as f:
+              lines = f.read().splitlines()
+          tail = "\n".join(lines[-45:])
+          msg = tail.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+          print(f"::error title=Gradle Build Failure::{msg}")
+          '
+            exit 1
+          fi
 
-          cp app/build/outputs/apk/release/app-release.apk /tmp/POTATO-Browser-Mobile.apk
+          APK_PATH=$(find app/build/outputs/apk/release -maxdepth 2 -name "*.apk" | head -n 1)
+          if [ -z "$APK_PATH" ]; then
+            echo "::error::No release APK found in app/build/outputs/apk/release"
+            exit 1
+          fi
+          echo "Built APK: $APK_PATH"
+          cp "$APK_PATH" /tmp/POTATO-Browser-Mobile.apk
+
+      - name: Upload Gradle Log on Failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gradle-build-log
+          path: /tmp/gradle-build.log
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
